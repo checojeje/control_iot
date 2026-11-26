@@ -19,19 +19,21 @@ const ICON_MAP = {
 };
 
 /**
- * Alterna entre las 3 vistas principales: CONTROL (4.1), MONITOREO (4.2) y ADMINISTRACIÓN (4.3)
- * @param {'control'|'monitoreo'|'administracion'} viewName
+ * Alterna entre las 4 vistas principales: CONTROL (4.1), MONITOREO (4.2), ADMINISTRACIÓN (4.3) y VISIÓN CV (5.1)
+ * @param {'control'|'monitoreo'|'administracion'|'vision'} viewName
  */
 export function switchActiveView(viewName) {
   const views = {
     control: document.getElementById("view-control"),
     monitoreo: document.getElementById("view-monitoreo"),
     administracion: document.getElementById("view-administracion"),
+    vision: document.getElementById("view-vision"),
   };
   const buttons = {
     control: document.getElementById("tab-btn-control"),
     monitoreo: document.getElementById("tab-btn-monitoreo"),
     administracion: document.getElementById("tab-btn-administracion"),
+    vision: document.getElementById("tab-btn-vision"),
   };
   const unreadDot = document.getElementById("mon-unread-dot");
 

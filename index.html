@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="Plataforma Comercial Multiusuario IoT: Control, Monitoreo y Administración" />
+  <meta name="description" content="Plataforma Comercial Multiusuario IoT: Control, Monitoreo, Administración y Visión CV" />
   <meta name="theme-color" content="#060a12" />
-  <title>Plataforma Comercial IoT · Control, Monitoreo y Administración</title>
+  <title>Plataforma Comercial IoT · Control, Monitoreo, Administración y Visión CV</title>
 
   <!-- Favicon relativo compatible con GitHub Pages -->
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
@@ -21,7 +21,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
 
   <!-- Estilos personalizados dentro de assets/css -->
-  <link rel="stylesheet" href="./assets/css/style.css?v=2" />
+  <link rel="stylesheet" href="./assets/css/style.css?v=4" />
 </head>
 <body>
   <div class="app-viewport">
@@ -37,8 +37,8 @@
         </div>
       </div>
 
-      <!-- NAVEGACIÓN DE LAS 3 APLICACIONES INTEGRADAS (4.1 CONTROL | 4.2 MONITOREO | 4.3 ADMINISTRACIÓN) -->
-      <nav class="view-nav-tabs" role="tablist" aria-label="Navegación principal entre Control, Monitoreo y Administración">
+      <!-- NAVEGACIÓN DE LAS 4 APLICACIONES INTEGRADAS (4.1 CONTROL | 4.2 MONITOREO | 4.3 ADMINISTRACIÓN | 5.1 VISIÓN CV) -->
+      <nav class="view-nav-tabs" role="tablist" aria-label="Navegación principal entre Control, Monitoreo, Administración y Visión CV">
         <button
           id="tab-btn-control"
           type="button"
@@ -77,6 +77,19 @@
         >
           <i class="bi bi-shield-lock-fill"></i>
           <span>ADMINISTRACIÓN</span>
+        </button>
+
+        <button
+          id="tab-btn-vision"
+          type="button"
+          class="view-tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="view-vision"
+          data-target-view="vision"
+        >
+          <i class="bi bi-hand-index-thumb-fill"></i>
+          <span>VISIÓN CV</span>
         </button>
       </nav>
 
@@ -864,6 +877,208 @@
       </div>
     </section>
 
+    <!-- ======================================================================
+         VISTA 4: VISIÓN POR COMPUTADORA · MEDIAPIPE HAND LANDMARKER (PRÁCTICA 5.1)
+         ====================================================================== -->
+    <section
+      id="view-vision"
+      class="vision-grid d-none"
+      role="tabpanel"
+      aria-labelledby="tab-btn-vision"
+    >
+      <!-- COLUMNA IZQUIERDA: CÁMARA LOCAL + CANVAS 21 PUNTOS + TELEMETRÍA + CONTROLES -->
+      <article class="glass-card card-cv-stage" aria-label="Cámara local y reconocimiento de 21 puntos anatómicos por mano">
+        <div class="card-header-bar">
+          <div class="card-title-group">
+            <span class="header-icon-chip"><i class="bi bi-camera-video-fill"></i></span>
+            <span>Visión CV · MediaPipe (2 Manos × 21 Puntos)</span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span id="cv-cam-badge" class="status-badge offline">Cámara: Inactiva</span>
+            <span id="cv-system-state-badge" class="cv-state-pill state-desarmado">DESARMADO</span>
+          </div>
+        </div>
+
+        <div class="cv-stage-body">
+          <!-- Escenario de Video + Canvas alineados con relación de aspecto preservada -->
+          <div class="cv-viewport-stage">
+            <video id="cv-video" class="cv-video mirrored" playsinline muted aria-label="Video local de cámara web"></video>
+            <canvas id="cv-canvas" class="cv-canvas" aria-label="Superposición de 21 puntos anatómicos por mano"></canvas>
+
+            <div id="cv-video-placeholder" class="cv-video-placeholder">
+              <i class="bi bi-hand-index-thumb text-info fs-2"></i>
+              <span id="cv-video-placeholder-text">
+                Cámara apagada. Pulsa «Iniciar Cámara» para detectar hasta 2 manos localmente (el video nunca se envía a la nube).
+              </span>
+            </div>
+          </div>
+
+          <!-- Telemetría instantánea de manos y barra de estabilidad (250 ms) -->
+          <div class="cv-telemetry-strip">
+            <div class="cv-tele-cell cv-tele-gesture">
+              <span class="cv-tele-label">GESTO DETECTADO</span>
+              <strong id="cv-live-gesture" class="cv-tele-value text-info">Sin manos detectadas</strong>
+              <span id="cv-heuristic-score" class="cv-tele-sub">Heurístico: 0%</span>
+            </div>
+
+            <div class="cv-tele-cell">
+              <span class="cv-tele-label"><i class="bi bi-circle-fill text-info me-1" style="font-size:0.45rem;"></i>MANO IZQUIERDA (TRACCIÓN)</span>
+              <strong id="cv-left-meta" class="cv-tele-mono">No detectada</strong>
+            </div>
+
+            <div class="cv-tele-cell">
+              <span class="cv-tele-label"><i class="bi bi-circle-fill text-warning me-1" style="font-size:0.45rem;"></i>MANO DERECHA (MECANISMOS)</span>
+              <strong id="cv-right-meta" class="cv-tele-mono">No detectada</strong>
+            </div>
+          </div>
+
+          <div class="cv-stability-row">
+            <div class="cv-stability-meta">
+              <span>Estabilidad temporal / Calibración: <strong id="cv-calibration-text" class="text-info">Sin calibrar (0°)</strong></span>
+              <span class="text-secondary">Atajo STOP: <kbd>Esc</kbd> o <kbd>Espacio</kbd> · Ambos puños = STOP inmediato</span>
+            </div>
+            <div class="cv-stability-track" role="progressbar" aria-label="Progreso de estabilización del gesto">
+              <div id="cv-stability-bar" class="cv-stability-bar" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Botonera principal de cámara, calibración, armado y paro prioritario -->
+          <div class="cv-controls-row">
+            <button id="btn-cv-start-cam" type="button" class="btn-cv btn-cv-primary">
+              <i class="bi bi-camera-video-fill"></i>
+              <span>Iniciar Cámara</span>
+            </button>
+
+            <button id="btn-cv-stop-cam" type="button" class="btn-cv btn-cv-secondary" disabled>
+              <i class="bi bi-camera-video-off-fill"></i>
+              <span>Cerrar Cámara</span>
+            </button>
+
+            <button id="btn-cv-calibrate" type="button" class="btn-cv btn-cv-secondary">
+              <i class="bi bi-crosshair"></i>
+              <span>Calibrar</span>
+            </button>
+
+            <button id="btn-cv-toggle-arm" type="button" class="btn-cv btn-cv-arm">
+              <i class="bi bi-broadcast-pin"></i>
+              <span>Habilitar Envío Real</span>
+            </button>
+
+            <button id="btn-cv-emergency-stop" type="button" class="btn-cv btn-cv-stop" aria-label="Detener vehículo inmediatamente">
+              <i class="bi bi-sign-stop-fill"></i>
+              <span>DETENER</span>
+            </button>
+          </div>
+
+          <!-- Opciones de operación segura -->
+          <div class="cv-toggles-row">
+            <label class="cv-toggle-item" title="Evalúa gestos sin enviar peticiones POST a AWS">
+              <input type="checkbox" id="chk-cv-local-mode" checked />
+              <span>Modo Simulación Local</span>
+            </label>
+
+            <label class="cv-toggle-item" title="Espejo horizontal para cámara frontal">
+              <input type="checkbox" id="chk-cv-mirror" checked />
+              <span>Espejo</span>
+            </label>
+
+            <label class="cv-toggle-item" title="Intercambia asignación Izquierda/Derecha si la cámara invierte lateralidad">
+              <input type="checkbox" id="chk-cv-swap" />
+              <span>Invertir L/R</span>
+            </label>
+
+            <button id="btn-cv-sim-ws-drop" type="button" class="btn-admin-action ms-auto" title="Simular desconexión WSS para verificar desarme automático (Prueba D)">
+              <i class="bi bi-wifi-off"></i>
+              <span>Simular Caída WSS</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- COLUMNA DERECHA: TRAZABILIDAD REST/WSS + LEYENDA + UMBRALES + CONSOLA -->
+      <div class="cv-right-stack">
+        <!-- Trazabilidad de 3 etapas -->
+        <section class="glass-card cv-card-pipeline" aria-label="Trazabilidad de comandos CV, HTTP y WSS">
+          <div class="cv-pipe-grid">
+            <div class="cv-pipe-cell">
+              <span class="cv-pipe-label"><i class="bi bi-hand-thumbs-up me-1"></i>COMANDO SOLICITADO</span>
+              <strong id="cv-pipe-requested" class="cv-pipe-val tone-neutral">En espera (DESARMADO)</strong>
+            </div>
+            <div class="cv-pipe-cell">
+              <span class="cv-pipe-label"><i class="bi bi-cloud-upload me-1"></i>ACEPTACIÓN HTTP REST</span>
+              <strong id="cv-pipe-http" class="cv-pipe-val tone-neutral">Sin envíos</strong>
+            </div>
+            <div class="cv-pipe-cell">
+              <span class="cv-pipe-label"><i class="bi bi-broadcast me-1"></i>ÚLTIMO EVENTO WSS</span>
+              <strong id="cv-pipe-wss" class="cv-pipe-val tone-neutral">Esperando evento...</strong>
+            </div>
+          </div>
+        </section>
+
+        <!-- Leyenda de gestos y ajuste fino de umbrales -->
+        <section class="glass-card cv-card-legend" aria-label="Leyenda de gestos bimanuales y umbrales">
+          <div class="card-header-bar">
+            <div class="card-title-group">
+              <span class="header-icon-chip chip-emerald"><i class="bi bi-list-stars"></i></span>
+              <span>Catálogo de Gestos (2 Manos)</span>
+            </div>
+            <a href="./tests/run-tests.html" target="_blank" rel="noopener noreferrer" class="btn-admin-action text-decoration-none">
+              <i class="bi bi-check2-circle"></i>
+              <span>Pruebas Sintéticas</span>
+            </a>
+          </div>
+
+          <div class="mon-table-wrapper cv-legend-wrap">
+            <table class="mon-table cv-legend-table">
+              <thead>
+                <tr>
+                  <th>Mano</th>
+                  <th>Gesto Anatómico</th>
+                  <th>Comando</th>
+                  <th class="text-center">ID</th>
+                </tr>
+              </thead>
+              <tbody id="cv-legend-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="cv-sliders-bar">
+            <label class="cv-slider-item">
+              <span>Estabilidad <strong id="val-cv-stability">250 ms</strong></span>
+              <input type="range" id="rng-cv-stability" min="100" max="600" step="25" value="250" />
+            </label>
+            <label class="cv-slider-item">
+              <span>Pérdida <strong id="val-cv-loss">200 ms</strong></span>
+              <input type="range" id="rng-cv-loss" min="100" max="500" step="25" value="200" />
+            </label>
+            <label class="cv-slider-item">
+              <span>Inclinación <strong id="val-cv-tilt">24°</strong></span>
+              <input type="range" id="rng-cv-tilt" min="12" max="40" step="2" value="24" />
+            </label>
+            <label class="cv-slider-item">
+              <span>Pinza 4–8 <strong id="val-cv-pinch">0.36</strong></span>
+              <input type="range" id="rng-cv-pinch" min="0.20" max="0.55" step="0.02" value="0.36" />
+            </label>
+          </div>
+        </section>
+
+        <!-- Consola cronológica con textContent seguro -->
+        <section class="glass-card cv-card-console" aria-label="Consola de diagnóstico CV con marca temporal">
+          <div class="card-header-bar">
+            <div class="card-title-group">
+              <span class="header-icon-chip"><i class="bi bi-terminal-fill"></i></span>
+              <span>Consola CV en Tiempo Real</span>
+            </div>
+            <button id="btn-cv-clear-console" type="button" class="btn-admin-action">
+              <i class="bi bi-trash3"></i>
+              <span>Limpiar</span>
+            </button>
+          </div>
+          <div id="cv-console" class="cv-console" role="log" aria-live="polite"></div>
+        </section>
+      </div>
+    </section>
+
     <!-- CRÉDITOS OBLIGATORIOS AL PIE -->
     <footer class="app-footer">
       <span>Desarrollado por Jesús Sergio Quiroz Guzmán · 2026</span>
@@ -871,6 +1086,6 @@
   </div>
 
   <!-- Lógica modular ES6 dentro de assets/js -->
-  <script type="module" src="./assets/js/app.js?v=3"></script>
+  <script type="module" src="./assets/js/app.js?v=4"></script>
 </body>
 </html>

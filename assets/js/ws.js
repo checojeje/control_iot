@@ -1,19 +1,20 @@
 /**
  * @file ws.js
- * @description Cliente WebSocket (WSS) compartido por CONTROL, MONITOREO y ADMINISTRACIÓN.
- * Soporta cambio dinámico de unidad física cancelando la suscripción anterior.
+ * @description Cliente WebSocket (WSS) compartido por CONTROL, MONITOREO, ADMINISTRACIÓN y VISIÓN CV.
+ * Soporta cambio dinámico de unidad física cancelando la suscripción anterior y notificación de desconexión.
  */
 
-import { CONFIG, getActiveWsUrl } from "./api.js?v=3";
-import { setIndicatorState } from "./ui.js?v=3";
+import { CONFIG, getActiveWsUrl } from "./api.js?v=4";
+import { setIndicatorState } from "./ui.js?v=4";
 
 export class VehicleWebSocket {
-  constructor({ onEventCallback, onOpenCallback, onReconnectCallback }) {
+  constructor({ onEventCallback, onOpenCallback, onReconnectCallback, onDisconnectCallback }) {
     this.socket = null;
     this.subscribedVehicleId = CONFIG.VEHICULO_ID;
     this.onEventCallback = onEventCallback;
     this.onOpenCallback = onOpenCallback;
     this.onReconnectCallback = onReconnectCallback;
+    this.onDisconnectCallback = onDisconnectCallback;
     this.reconnectAttempts = 0;
     this.hasConnectedBefore = false;
     this.maxReconnectDelay = 8000;
@@ -86,6 +87,9 @@ export class VehicleWebSocket {
       this.socket = null;
       setIndicatorState("ws", "offline", "Desconectado");
       if (!this.isManualClose) {
+        if (typeof this.onDisconnectCallback === "function") {
+          this.onDisconnectCallback({ simulated: false });
+        }
         this.scheduleReconnect();
       }
     });
@@ -164,6 +168,25 @@ export class VehicleWebSocket {
       this.reconnectTimer = null;
       this.connect();
     }, delay);
+  }
+
+  disconnect({ allowReconnect = false, simulated = false } = {}) {
+    this.isManualClose = !allowReconnect;
+    this.clearReconnectTimer();
+    this.stopHeartbeat();
+    const oldSocket = this.socket;
+    this.socket = null;
+    if (oldSocket) {
+      try {
+        oldSocket.close(1000, simulated ? "Simulación de caída WSS" : "Cierre manual");
+      } catch (_) {
+        // Ignorar
+      }
+    }
+    setIndicatorState("ws", "offline", "Desconectado");
+    if (typeof this.onDisconnectCallback === "function") {
+      this.onDisconnectCallback({ simulated });
+    }
   }
 
   reconnectNow() {

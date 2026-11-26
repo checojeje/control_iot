@@ -1,7 +1,7 @@
 /**
  * @file app.js
  * @description Orquestador principal de la plataforma comercial multiusuario:
- * CONTROL (4.1) + MONITOREO (4.2) + ADMINISTRACIÓN (4.3).
+ * CONTROL (4.1) + MONITOREO (4.2) + ADMINISTRACIÓN (4.3) + VISIÓN CV (5.1).
  */
 
 import {
@@ -15,7 +15,7 @@ import {
   fetchDemoMovements,
   sendMovement,
   startDemoOnBackend,
-} from "./api.js?v=3";
+} from "./api.js?v=4";
 
 import {
   switchActiveView,
@@ -30,12 +30,13 @@ import {
   setDemoProgressUI,
   setControlsDisabled,
   highlightActiveButton,
-} from "./ui.js?v=3";
+} from "./ui.js?v=4";
 
-import { VirtualJoystick } from "./joystick.js?v=3";
-import { VehicleWebSocket } from "./ws.js?v=3";
-import { MonitoringManager } from "./monitoring.js?v=3";
-import { AdminManager } from "./admin.js?v=3";
+import { VirtualJoystick } from "./joystick.js?v=4";
+import { VehicleWebSocket } from "./ws.js?v=4";
+import { MonitoringManager } from "./monitoring.js?v=4";
+import { AdminManager } from "./admin.js?v=4";
+import { VisionManager } from "./vision.js?v=4";
 
 const state = {
   activeView: "control",
@@ -48,6 +49,10 @@ const state = {
   wsClient: null,
   monitoring: null,
   admin: null,
+  vision: null,
+  apiOnline: false,
+  rdsOnline: false,
+  wsOnline: false,
   hasVerifiedOnce: false,
 };
 
@@ -70,6 +75,36 @@ const FALLBACK_CATALOG = [
 document.addEventListener("DOMContentLoaded", async () => {
   initNavigationAndButtons();
   initJoystickControl();
+
+  // Inicializar módulo de VISIÓN CV (5.1) reutilizando REST, WSS y catálogo activo
+  state.vision = new VisionManager({
+    getCatalogCommands: () => state.commands,
+    getInfrastructureStatus: () => ({
+      apiOnline: state.apiOnline,
+      rdsOnline: state.rdsOnline,
+      wsOnline: state.wsOnline,
+    }),
+    onDispatchSymbol: async (entry, meta) => {
+      if (state.isDemoRunning) {
+        if (meta?.priorityStop) {
+          await executePriorityStop("CV_STOP_PRIORITARIO");
+          return;
+        }
+        throw new Error("Hay una DEMO en curso. Cancélala o haz ambos puños para DETENER primero.");
+      }
+      await dispatchVehicleCommand(
+        entry.id,
+        entry.nombre,
+        meta?.priorityStop ? "CV_STOP_PRIORITARIO" : "CV_MEDIAPIPE",
+        { rethrow: true }
+      );
+    },
+    onSimulateWsDrop: () => {
+      state.wsClient?.disconnect({ allowReconnect: false, simulated: true });
+    },
+  });
+  state.vision.init();
+
   applyCommandCatalog(FALLBACK_CATALOG);
 
   // Inicializar módulo de MONITOREO (4.2)
@@ -77,6 +112,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     getCommandNameById: (id) => getCommandNameById(id),
     onSyncStatusChange: ({ ok }) => {
       if (ok) {
+        state.apiOnline = true;
+        state.rdsOnline = true;
         setIndicatorState("api", "online", "Disponible");
         setIndicatorState("rds", "online", "Disponible");
       }
@@ -93,11 +130,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     },
   });
 
-  // Iniciar conexión WSS única compartida entre las 3 vistas
+  // Iniciar conexión WSS única compartida entre las 4 vistas
   initSharedWebSocketChannel();
   initLifecycleListeners();
 
-  // Inicializar sesión y datos de las 3 vistas
+  // Inicializar sesión y datos de las 4 vistas
   await state.admin.init();
   await Promise.all([
     verifyBackendAndDatabaseHealth(false),
@@ -111,9 +148,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 /**
- * Cambia la unidad física activa en toda la aplicación (CONTROL, MONITOREO y suscripción WSS)
+ * Cambia la unidad física activa en toda la aplicación (CONTROL, MONITOREO, VISIÓN CV y suscripción WSS)
  */
 async function handleActiveUnitSwitch(newVehicleId) {
+  await state.vision?.handleSafetyDisarm("CAMBIO_DE_UNIDAD", { isError: false });
+
   setActiveVehicleId(newVehicleId);
   const unitSel = document.getElementById("active-unit-select");
   if (unitSel) unitSel.value = String(newVehicleId);
@@ -121,7 +160,7 @@ async function handleActiveUnitSwitch(newVehicleId) {
   // Cancelar suscripción WSS del vehículo anterior y conectar al nuevo
   state.wsClient?.switchVehicle(newVehicleId);
 
-  // Actualizar catálogo de botones en CONTROL y estado/historial en MONITOREO
+  // Actualizar catálogo de botones en CONTROL, leyenda en VISIÓN CV y estado/historial en MONITOREO
   await Promise.all([
     loadCatalogAndDemos(),
     state.monitoring?.syncFromBackend({ reason: "CAMBIO_UNIDAD", silent: false }),
@@ -129,6 +168,12 @@ async function handleActiveUnitSwitch(newVehicleId) {
 }
 
 function initLifecycleListeners() {
+  window.addEventListener("offline", () => {
+    state.apiOnline = false;
+    state.rdsOnline = false;
+    state.vision?.handleSafetyDisarm("PERDIDA_DE_RED", { isError: true });
+  });
+
   window.addEventListener("online", () => {
     hideErrorBanner();
     if (!state.wsClient?.socket || state.wsClient.socket.readyState !== WebSocket.OPEN) {
@@ -153,27 +198,42 @@ function initNavigationAndButtons() {
   const tabControl = document.getElementById("tab-btn-control");
   const tabMonitoreo = document.getElementById("tab-btn-monitoreo");
   const tabAdministracion = document.getElementById("tab-btn-administracion");
+  const tabVision = document.getElementById("tab-btn-vision");
+
+  const activateMainView = async (targetView) => {
+    if (state.activeView === "vision" && targetView !== "vision") {
+      await state.vision?.handleSafetyDisarm("CAMBIO_DE_PESTANA", { isError: false });
+    }
+    if (targetView === "vision") {
+      state.joystick?.resetToCenter(false);
+    }
+    state.activeView = targetView;
+    switchActiveView(targetView);
+  };
 
   if (tabControl) {
     tabControl.addEventListener("click", () => {
-      state.activeView = "control";
-      switchActiveView("control");
+      activateMainView("control");
     });
   }
 
   if (tabMonitoreo) {
     tabMonitoreo.addEventListener("click", () => {
-      state.activeView = "monitoreo";
-      switchActiveView("monitoreo");
+      activateMainView("monitoreo");
       state.monitoring?.syncFromBackend({ reason: "ABRIR_MONITOREO", silent: true });
     });
   }
 
   if (tabAdministracion) {
     tabAdministracion.addEventListener("click", () => {
-      state.activeView = "administracion";
-      switchActiveView("administracion");
+      activateMainView("administracion");
       state.admin?.refreshAllAdminData();
+    });
+  }
+
+  if (tabVision) {
+    tabVision.addEventListener("click", () => {
+      activateMainView("vision");
     });
   }
 
@@ -256,15 +316,26 @@ function getCommandNameById(comandoId) {
 function initSharedWebSocketChannel() {
   state.wsClient = new VehicleWebSocket({
     onOpenCallback: () => {
+      state.wsOnline = true;
       setIndicatorState("ws", "online", "En línea");
     },
     onReconnectCallback: () => {
+      state.wsOnline = true;
       state.monitoring?.syncFromBackend({ reason: "RECONEXION_WSS", silent: true });
+    },
+    onDisconnectCallback: ({ simulated } = {}) => {
+      state.wsOnline = false;
+      state.vision?.handleSafetyDisarm(
+        simulated ? "WSS_DESCONECTADO_SIMULADO" : "WSS_DESCONECTADO",
+        { isError: true }
+      );
     },
     onEventCallback: (payload) => {
       const evento = String(payload.evento || "");
+      state.vision?.handleSharedWsEvent(payload, getCommandNameById);
 
       if (evento === "CONEXION_ESTABLECIDA") {
+        state.wsOnline = true;
         setIndicatorState("ws", "online", "En línea");
         return;
       }
@@ -332,6 +403,8 @@ async function verifyBackendAndDatabaseHealth(silent = false) {
   state.hasVerifiedOnce = true;
 
   if (rdsResult.ok) {
+    state.apiOnline = true;
+    state.rdsOnline = true;
     setIndicatorState("api", "online", "Disponible");
     setIndicatorState("rds", "online", "Disponible");
 
@@ -351,11 +424,15 @@ async function verifyBackendAndDatabaseHealth(silent = false) {
   }
 
   if (apiResult.ok) {
+    state.apiOnline = true;
+    state.rdsOnline = false;
     setIndicatorState("api", "online", "Disponible");
     setIndicatorState("rds", "offline", "No disponible");
     return false;
   }
 
+  state.apiOnline = false;
+  state.rdsOnline = false;
   setIndicatorState("api", "offline", "No disponible");
   setIndicatorState("rds", "offline", "No disponible");
   return false;
@@ -376,6 +453,8 @@ async function loadCatalogAndDemos() {
     const commands = await fetchVehicleCommands(CONFIG.VEHICULO_ID);
     if (Array.isArray(commands) && commands.length > 0) {
       applyCommandCatalog(commands);
+      state.apiOnline = true;
+      state.rdsOnline = true;
       setIndicatorState("api", "online", "Disponible");
       setIndicatorState("rds", "online", "Disponible");
     }
@@ -447,9 +526,17 @@ function applyCommandCatalog(commands) {
       await dispatchVehicleCommand(state.stopCommandId, "Detener", "WEB_BOTON");
     }
   );
+
+  // Sincronizar también el catálogo real de comandos en el módulo VISIÓN CV
+  state.vision?.syncCatalog(state.commands);
 }
 
-async function dispatchVehicleCommand(comandoId, nombreComando, origen = "WEB_CONTROL") {
+async function dispatchVehicleCommand(
+  comandoId,
+  nombreComando,
+  origen = "WEB_CONTROL",
+  { rethrow = false } = {}
+) {
   hideErrorBanner();
   const isStop = Number(comandoId) === state.stopCommandId;
 
@@ -458,6 +545,8 @@ async function dispatchVehicleCommand(comandoId, nombreComando, origen = "WEB_CO
 
   try {
     await sendMovement(comandoId, origen, CONFIG.VEHICULO_ID);
+    state.apiOnline = true;
+    state.rdsOnline = true;
     setIndicatorState("api", "online", "Disponible");
     setIndicatorState("rds", "online", "Disponible");
     state.monitoring?.scheduleRestReconciliation("COMANDO_LOCAL_CONFIRMADO");
@@ -467,6 +556,9 @@ async function dispatchVehicleCommand(comandoId, nombreComando, origen = "WEB_CO
       return;
     }
     showErrorBanner(`Operación rechazada (${err?.status || "Error"}): ${msg}`);
+    if (rethrow) {
+      throw err;
+    }
   }
 }
 
