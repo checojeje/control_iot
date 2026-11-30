@@ -13,9 +13,9 @@ export const MEDIAPIPE_CONFIG = Object.freeze({
   MODEL_ASSET_PATH:
     "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
   NUM_HANDS: 2,
-  MIN_HAND_DETECTION_CONFIDENCE: 0.6,
-  MIN_HAND_PRESENCE_CONFIDENCE: 0.55,
-  MIN_TRACKING_CONFIDENCE: 0.55,
+  MIN_HAND_DETECTION_CONFIDENCE: 0.45,
+  MIN_HAND_PRESENCE_CONFIDENCE: 0.45,
+  MIN_TRACKING_CONFIDENCE: 0.45,
   MAX_FPS: 30,
 });
 

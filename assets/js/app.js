@@ -36,7 +36,7 @@ import { VirtualJoystick } from "./joystick.js?v=4";
 import { VehicleWebSocket } from "./ws.js?v=4";
 import { MonitoringManager } from "./monitoring.js?v=4";
 import { AdminManager } from "./admin.js?v=4";
-import { VisionManager } from "./vision.js?v=4";
+import { VisionManager } from "./vision.js?v=5";
 
 const state = {
   activeView: "control",
@@ -209,6 +209,9 @@ function initNavigationAndButtons() {
     }
     state.activeView = targetView;
     switchActiveView(targetView);
+    if (targetView === "vision") {
+      state.vision?.onViewActivated();
+    }
   };
 
   if (tabControl) {

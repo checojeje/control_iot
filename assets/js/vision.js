@@ -5,9 +5,9 @@
  * Reutiliza la sesión WSS compartida, el cliente REST y el catálogo de comandos de la unidad activa.
  */
 
-import { GESTURE_DEFAULTS, SYSTEM_STATES, GESTURE_LEGEND_CATALOG } from "./vision-config.js?v=4";
+import { GESTURE_DEFAULTS, SYSTEM_STATES, GESTURE_LEGEND_CATALOG } from "./vision-config.js?v=5";
 import { CameraManager } from "./camera.js?v=4";
-import { HandTracker } from "./hand-tracker.js?v=4";
+import { HandTracker } from "./hand-tracker.js?v=5";
 import {
   evaluateBimanualGestures,
   HAND_CONNECTIONS,
@@ -39,6 +39,8 @@ export class VisionManager {
     this.cameraActive = false;
     this.rafId = null;
     this.lastEvaluation = null;
+    this.calibrationTimer = null;
+    this.pendingAutoCalibration = false;
     this.gestureConfig = { ...GESTURE_DEFAULTS };
     this.calibration = {
       leftNeutralTiltDeg: 0,
@@ -60,7 +62,7 @@ export class VisionManager {
         this.highlightLegendSymbol(symbol);
         this.updatePipeline("requested", `${label} [${mode}]`, symbol === "DETENER" ? "danger" : "info");
         if (mode === "LOCAL") {
-          this.updatePipeline("http", "Simulación local (sin envío)", "neutral");
+          this.updatePipeline("http", "Modo LOCAL — pulsa «Habilitar Envío Real»", "neutral");
         } else {
           this.updatePipeline("http", "Enviando POST...", "warning");
         }
@@ -177,7 +179,9 @@ export class VisionManager {
     if (evento === "NUEVO_MOVIMIENTO" || evento === "MOVIMIENTO_DEMO") {
       const cmdId = Number(payload.comando_id ?? payload.datos?.comando_id ?? 0);
       const cmdName = typeof getCommandNameById === "function" ? getCommandNameById(cmdId) : `Cmd #${cmdId}`;
-      this.updatePipeline("wss", `${evento}: ${cmdName} (#${cmdId}) · ${nowStr}`, cmdId === 13 ? "danger" : "success");
+      const stopId = this.resolveSymbol("DETENER")?.id;
+      const isStop = cmdId === stopId || String(cmdName).toLowerCase().includes("detener");
+      this.updatePipeline("wss", `${evento}: ${cmdName} (#${cmdId}) · ${nowStr}`, isStop ? "danger" : "success");
       this.appendLog("WSS", `${evento} | vehiculo_id: ${payload.vehiculo_id ?? "-"} | ${cmdName} (#${cmdId})`, "success");
     }
   }
@@ -242,6 +246,7 @@ export class VisionManager {
   }
 
   async stopCamera(reason = "CAMARA_CERRADA") {
+    this.cancelPendingCalibration();
     this.stopLoop();
     this.camera.stop();
     this.tracker.resetTracking();
@@ -273,24 +278,53 @@ export class VisionManager {
     this.controller.stop(reason);
   }
 
+  /**
+   * Reanuda limpiamente el video y el rastreo cuando el usuario regresa a la pestaña VISIÓN CV
+   */
+  onViewActivated() {
+    if (!this.cameraActive) return;
+    if (this.videoEl && this.videoEl.paused) {
+      this.videoEl.play().catch(() => {});
+    }
+    this.tracker.resetTracking();
+    if (this.rafId === null) {
+      this.startLoop();
+    }
+  }
+
   startLoop() {
     this.stopLoop();
     const tick = (nowMs) => {
       if (!this.cameraActive) return;
-      const frame = this.tracker.detectFrame(this.videoEl, nowMs);
-      if (!frame.skipped) {
-        const evaluation = evaluateBimanualGestures(
-          frame.hands,
-          this.calibration,
-          this.gestureConfig,
-          this.controller.activeSymbol
-        );
-        this.lastEvaluation = evaluation;
-        this.drawHands(frame.hands, evaluation);
-        const step = this.controller.update(evaluation, nowMs);
-        this.updateTelemetry(evaluation, step);
-      }
+      // Programar siempre el siguiente fotograma primero para que una excepción puntual nunca congele CV
       this.rafId = requestAnimationFrame(tick);
+
+      const viewVision = document.getElementById("view-vision");
+      if (viewVision && viewVision.classList.contains("d-none")) {
+        return;
+      }
+
+      try {
+        const frame = this.tracker.detectFrame(this.videoEl, nowMs);
+        if (!frame.skipped) {
+          const evaluation = evaluateBimanualGestures(
+            frame.hands,
+            this.calibration,
+            this.gestureConfig,
+            this.controller.activeSymbol
+          );
+          this.lastEvaluation = evaluation;
+          this.drawHands(frame.hands, evaluation);
+          const step = this.controller.update(evaluation, nowMs);
+          this.updateTelemetry(evaluation, step);
+
+          if (this.pendingAutoCalibration && (evaluation.leftHand || evaluation.rightHand)) {
+            this.applyCalibrationFromEvaluation(evaluation);
+          }
+        }
+      } catch (_) {
+        // Omitir fotograma defectuoso sin detener el bucle de visión
+      }
     };
     this.rafId = requestAnimationFrame(tick);
   }
@@ -302,28 +336,86 @@ export class VisionManager {
     }
   }
 
-  calibrate() {
-    const ev = this.lastEvaluation;
-    if (!ev || (!ev.leftHand && !ev.rightHand)) {
-      showErrorBanner("Coloca al menos una mano abierta frente a la cámara para calibrar el centro neutral.");
-      return;
+  cancelPendingCalibration() {
+    this.pendingAutoCalibration = false;
+    if (this.calibrationTimer) {
+      clearInterval(this.calibrationTimer);
+      this.calibrationTimer = null;
     }
+  }
 
+  applyCalibrationFromEvaluation(ev) {
+    this.cancelPendingCalibration();
+    const parts = [];
     if (ev.leftHand) {
       this.calibration.leftNeutralTiltDeg = ev.leftHand.tiltDeg;
       this.calibration.neutralPalmLength = ev.leftHand.palmLength;
+      parts.push(`Izq: ${this.calibration.leftNeutralTiltDeg}°`);
     }
     if (ev.rightHand) {
       this.calibration.rightNeutralTiltDeg = ev.rightHand.tiltDeg;
+      parts.push(`Der: ${this.calibration.rightNeutralTiltDeg}°`);
     }
     this.calibration.calibratedAt = new Date().toLocaleTimeString("es-MX", { hour12: false });
 
     const calEl = document.getElementById("cv-calibration-text");
     if (calEl) {
-      calEl.textContent = `Centro izq: ${this.calibration.leftNeutralTiltDeg}° (${this.calibration.calibratedAt})`;
+      calEl.textContent = `${parts.join(" | ")} (${this.calibration.calibratedAt})`;
     }
     hideErrorBanner();
-    this.appendLog("CALIBRACION", `Centro calibrado -> izq: ${this.calibration.leftNeutralTiltDeg}°, palma: ${this.calibration.neutralPalmLength}`, "success");
+    this.appendLog(
+      "CALIBRACION",
+      `Centro neutral guardado -> ${parts.join(", ")}, palma: ${this.calibration.neutralPalmLength}`,
+      "success"
+    );
+  }
+
+  calibrate() {
+    if (!this.cameraActive) {
+      showErrorBanner("Primero pulsa «Iniciar Cámara» para poder calibrar tus manos.");
+      return;
+    }
+
+    const ev = this.lastEvaluation;
+    if (ev && (ev.leftHand || ev.rightHand)) {
+      this.applyCalibrationFromEvaluation(ev);
+      return;
+    }
+
+    // Si el usuario estaba usando el mouse y aún no levanta la mano, iniciar cuenta regresiva de 3 s
+    this.cancelPendingCalibration();
+    hideErrorBanner();
+    let remaining = 3;
+    const calEl = document.getElementById("cv-calibration-text");
+    if (calEl) {
+      calEl.textContent = `Levanta tu mano abierta... calibrando en ${remaining}s`;
+    }
+    this.appendLog("CALIBRACION", "Esperando mano frente a la cámara (3 s) para calibrar automáticamente...", "info");
+
+    this.calibrationTimer = setInterval(() => {
+      remaining -= 1;
+      const latest = this.lastEvaluation;
+      if (latest && (latest.leftHand || latest.rightHand)) {
+        this.applyCalibrationFromEvaluation(latest);
+        return;
+      }
+      if (remaining > 0) {
+        if (calEl) calEl.textContent = `Levanta tu mano abierta... calibrando en ${remaining}s`;
+      } else {
+        this.cancelPendingCalibration();
+        this.pendingAutoCalibration = true;
+        if (calEl) calEl.textContent = "Listo: muestra tu mano abierta para fijar centro";
+        setTimeout(() => {
+          if (this.pendingAutoCalibration) {
+            this.pendingAutoCalibration = false;
+            if (calEl && !this.calibration.calibratedAt) {
+              calEl.textContent = "Sin calibrar (0°)";
+            }
+            showErrorBanner("No se detectó ninguna mano durante la calibración. Mejora la luz frontal e inténtalo de nuevo.");
+          }
+        }, 4000);
+      }
+    }, 1000);
   }
 
   syncCanvasSize(width, height) {

@@ -4,7 +4,7 @@
  * Modo VIDEO, numHands: 2, timestamp monotónico y omisión de fotogramas duplicados.
  */
 
-import { MEDIAPIPE_CONFIG } from "./vision-config.js?v=4";
+import { MEDIAPIPE_CONFIG } from "./vision-config.js?v=5";
 
 export class HandTracker {
   constructor() {
@@ -81,7 +81,15 @@ export class HandTracker {
   }
 
   detectFrame(videoEl, nowMs) {
-    if (!this.isReady || !this.landmarker || !videoEl || videoEl.readyState < 2) {
+    if (
+      !this.isReady ||
+      !this.landmarker ||
+      !videoEl ||
+      videoEl.readyState < 2 ||
+      videoEl.paused ||
+      videoEl.videoWidth === 0 ||
+      videoEl.videoHeight === 0
+    ) {
       return { skipped: true, hands: this.lastResult };
     }
 
@@ -99,7 +107,12 @@ export class HandTracker {
     const monotonicTs = Math.max(Math.floor(nowMs), this.lastMonotonicTs + 1);
     this.lastMonotonicTs = monotonicTs;
 
-    const raw = this.landmarker.detectForVideo(videoEl, monotonicTs);
+    let raw;
+    try {
+      raw = this.landmarker.detectForVideo(videoEl, monotonicTs);
+    } catch (_) {
+      return { skipped: true, hands: this.lastResult };
+    }
     const landmarksList = raw?.landmarks || [];
     const handednessList = raw?.handednesses || raw?.handedness || [];
 
