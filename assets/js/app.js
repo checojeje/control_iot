@@ -37,7 +37,7 @@ import { VehicleWebSocket } from "./ws.js?v=6";
 import { MonitoringManager } from "./monitoring.js?v=6";
 import { AdminManager } from "./admin.js?v=6";
 import { VisionManager } from "./vision.js?v=6";
-import { SensorViewManager } from "./sensors.js?v=6";
+import { SensorViewManager } from "./sensors.js?v=7";
 
 const state = {
   activeView: "control",

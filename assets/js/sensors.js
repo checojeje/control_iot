@@ -10,7 +10,7 @@ import {
   SENSOR_SYSTEM_STATES,
   SENSOR_GESTURE_CATALOG,
 } from "./sensor-config.js?v=6";
-import { SensorManager } from "./sensor-manager.js?v=6";
+import { SensorManager } from "./sensor-manager.js?v=7";
 import { evaluateOrientationGesture } from "./orientation-engine.js?v=6";
 import {
   createShakeDetectorState,

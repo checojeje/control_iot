@@ -71,7 +71,8 @@ export class SensorManager {
   }
 
   /**
-   * Debe invocarse desde un evento de clic del usuario para compatibilidad con iOS 13+.
+   * Debe invocarse directamente desde un evento de clic del usuario (sin awaits previos)
+   * para conservar el token de activación en iOS Safari / Chrome iOS.
    */
   async startRealSensors() {
     const env = SensorManager.checkEnvironment();
@@ -82,17 +83,33 @@ export class SensorManager {
       throw new Error("Este navegador no expone DeviceOrientationEvent ni DeviceMotionEvent.");
     }
 
-    // Solicitar permisos en iOS Safari / navegadores que implementen requestPermission
+    // En iOS 13+, requestPermission debe ejecutarse de inmediato dentro del clic.
+    // Llamar primero a DeviceOrientationEvent y luego, solo si existe, a DeviceMotionEvent sin romper orientación.
+    let oriGranted = true;
+    let motGranted = true;
+
     if (typeof window.DeviceOrientationEvent?.requestPermission === "function") {
-      const permOri = await window.DeviceOrientationEvent.requestPermission();
-      if (permOri !== "granted") {
-        throw new Error("Permiso de giroscopio/orientación denegado por el usuario.");
+      try {
+        const permOri = await window.DeviceOrientationEvent.requestPermission();
+        oriGranted = permOri === "granted";
+      } catch (_) {
+        oriGranted = false;
       }
     }
+
+    if (!oriGranted) {
+      throw new Error(
+        "Permiso de giroscopio denegado por el navegador. En iPhone: cierra esta pestaña, abre una pestaña nueva en Safari y al pulsar «Activar Sensores» toca «Permitir» (verifica Ajustes → Safari → Acceso a movimiento y orientación). En Android/Brave: toca el candado junto a la URL → Permisos → Sensores de movimiento."
+      );
+    }
+
     if (typeof window.DeviceMotionEvent?.requestPermission === "function") {
-      const permMot = await window.DeviceMotionEvent.requestPermission();
-      if (permMot !== "granted") {
-        throw new Error("Permiso de acelerómetro/movimiento denegado por el usuario.");
+      try {
+        const permMot = await window.DeviceMotionEvent.requestPermission();
+        motGranted = permMot === "granted";
+      } catch (_) {
+        // En iOS, si orientación fue concedida, Motion & Orientation suele quedar habilitado igualmente
+        motGranted = true;
       }
     }
 
@@ -103,13 +120,20 @@ export class SensorManager {
     this.hasMotionData = false;
     this.shakeReliable = false;
     this.gravityWarmupCount = 0;
-    this.accelerationSource = "esperando lecturas...";
+    this.accelerationSource = motGranted ? "esperando lecturas..." : "acelerómetro sin permiso";
 
     window.addEventListener("deviceorientation", this.boundOrientation, true);
-    window.addEventListener("devicemotion", this.boundMotion, true);
+    if (motGranted) {
+      window.addEventListener("devicemotion", this.boundMotion, true);
+    }
 
     this.emitStatus("checking", "Esperando lecturas...");
-    this.log("SENSORES", "Listeners deviceorientation y devicemotion registrados en HTTPS.");
+    this.log(
+      "SENSORES",
+      motGranted
+        ? "Listeners deviceorientation y devicemotion registrados en HTTPS."
+        : "Orientación activa; acelerómetro sin permiso (sacudidas deshabilitadas)."
+    );
   }
 
   startDesktopSimulator() {
