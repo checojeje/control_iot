@@ -11,8 +11,8 @@ import {
   CONFIG,
   fetchVehicleLastState,
   fetchVehicleHistory,
-} from "./api.js?v=4";
-import { parseBackendTimestamp } from "./datetime.js?v=4";
+} from "./api.js?v=6";
+import { parseBackendTimestamp } from "./datetime.js?v=6";
 
 const MOVEMENT_VISUALS = {
   1: { icon: "bi-arrow-up-circle-fill", tone: "tone-cyan", label: "Avanzar" },
@@ -42,6 +42,27 @@ export class MonitoringManager {
     this.reconcileTimer = null;
     this.currentHistory = [];
     this.hasLoadedOnce = false;
+    this.lastLocalDispatch = null;
+  }
+
+  /**
+   * Registra el último origen enviado desde esta sesión (Joystick, Botón, Visión CV o Sensores)
+   * para reflejarlo al instante en la tarjeta en vivo antes de la reconciliación REST con RDS.
+   */
+  registerLocalDispatch({ comandoId, nombreComando, origen, vehiculoId = CONFIG.VEHICULO_ID }) {
+    this.lastLocalDispatch = {
+      comandoId: Number(comandoId),
+      nombreComando: String(nombreComando || ""),
+      origen: String(origen || "WEB_CONTROL"),
+      vehiculoId: Number(vehiculoId),
+      atMs: Date.now(),
+    };
+  }
+
+  getActiveVehicleTitle() {
+    const el = document.getElementById("vehicle-title");
+    const txt = el ? el.textContent.trim() : "";
+    return txt || "Excavadora IoT";
   }
 
   /**
@@ -49,6 +70,12 @@ export class MonitoringManager {
    */
   async syncFromBackend({ reason = "CARGA_INICIAL", silent = false } = {}) {
     const requestSeq = ++this.syncSequenceId;
+
+    if (reason === "CAMBIO_UNIDAD") {
+      this.lastAppliedEpochMs = 0;
+      this.lastAppliedHistorialId = 0;
+      this.lastLocalDispatch = null;
+    }
 
     if (!silent && !this.hasLoadedOnce) {
       this.renderTableLoadingState("Consultando últimos 10 movimientos en Amazon RDS...");
@@ -264,17 +291,30 @@ export class MonitoringManager {
       const rawTs = payload.fecha_hora || payload.timestamp || payload.datos?.fecha_hora || "";
       const parsedTs = parseBackendTimestamp(rawTs);
 
+      // Identificar el origen inmediato si viene en el payload o coincide con un envío local reciente
+      const recentLocal =
+        this.lastLocalDispatch &&
+        Date.now() - this.lastLocalDispatch.atMs < 4000 &&
+        this.lastLocalDispatch.vehiculoId === Number(CONFIG.VEHICULO_ID) &&
+        this.lastLocalDispatch.comandoId === cmdId
+          ? this.lastLocalDispatch.origen
+          : null;
+      const liveOriginRaw = payload.origen || payload.datos?.origen || recentLocal;
+      const liveOriginLabel = liveOriginRaw
+        ? `Origen: ${formatOriginMeta(liveOriginRaw).label}`
+        : "Confirmando origen en RDS...";
+
       // Mostrar inmediatamente el evento WSS mientras se reconcilia la persistencia real en RDS
       this.renderLastMovementCard({
         commandName: cmdName,
         commandCode: cmdId > 0 ? cmdId : null,
-        vehicleName: "Excavadora IoT",
+        vehicleName: this.getActiveVehicleTitle(),
         vehicleId: CONFIG.VEHICULO_ID,
         dateText: parsedTs.valid ? parsedTs.dateText : "Sincronizando...",
         timeText: parsedTs.valid ? parsedTs.timeText : "Sincronizando...",
         sourceLabel: "Evento en vivo (WSS)",
         sourceType: "wss-live",
-        originText: "Confirmando persistencia en RDS...",
+        originText: liveOriginLabel,
       });
 
       this.scheduleRestReconciliation("EVENTO_WSS_MOVIMIENTO");
@@ -500,6 +540,8 @@ export class MonitoringManager {
       titleSpan.textContent = row.comando;
       textWrap.appendChild(titleSpan);
 
+      const originMeta = formatOriginMeta(row.origen);
+
       if (row.codigo) {
         const metaSpan = document.createElement("span");
         metaSpan.className = "mon-move-code";
@@ -507,16 +549,26 @@ export class MonitoringManager {
         textWrap.appendChild(metaSpan);
       }
 
+      // Etiqueta compacta de origen visible en móvil (donde la columna Origen se oculta por espacio)
+      const mobileOrigin = document.createElement("span");
+      mobileOrigin.className = `mon-origin-mobile ${originMeta.toneClass}`;
+      mobileOrigin.textContent = originMeta.label;
+      textWrap.appendChild(mobileOrigin);
+
       moveWrap.appendChild(iconSpan);
       moveWrap.appendChild(textWrap);
       tdMove.appendChild(moveWrap);
 
-      // 3. Columna Origen
+      // 3. Columna Origen (con icono y color por fuente: Joystick, Botón, Visión CV, Sensores, Externo)
       const tdOrigin = document.createElement("td");
       tdOrigin.className = "col-origin";
       const originPill = document.createElement("span");
-      originPill.className = "mon-origin-tag";
-      originPill.textContent = formatOriginLabel(row.origen);
+      originPill.className = `mon-origin-tag ${originMeta.toneClass}`;
+      const originIcon = document.createElement("i");
+      originIcon.className = `bi ${originMeta.icon} me-1`;
+      const originTxt = document.createElement("span");
+      originTxt.textContent = originMeta.label;
+      originPill.append(originIcon, originTxt);
       tdOrigin.appendChild(originPill);
 
       // 4. Columna Fecha
@@ -598,14 +650,56 @@ function resolveMovementVisual(codigo, nombre = "") {
   return { icon: "bi-activity", tone: "tone-cyan", label: nombre || "Movimiento" };
 }
 
+function formatOriginMeta(rawOrigin = "") {
+  const upper = String(rawOrigin || "").toUpperCase();
+
+  // Visión por computadora (Práctica 5.1)
+  if (upper.includes("VISION_CV_STOP") || upper.includes("CV_STOP")) {
+    return { label: "Visión CV (STOP)", icon: "bi-hand-index-thumb-fill", toneClass: "origin-cv-stop" };
+  }
+  if (upper.includes("VISION_CV") || upper.includes("CV_MEDIAPIPE") || upper.startsWith("CV_")) {
+    return { label: "Visión CV", icon: "bi-hand-index-thumb-fill", toneClass: "origin-cv" };
+  }
+
+  // Electrónica sensorial (Práctica 5.2)
+  if (upper.includes("SENSOR_SACUDIDA")) {
+    return { label: "Sensores · Sacudida", icon: "bi-phone-vibrate-fill", toneClass: "origin-sensor" };
+  }
+  if (upper.includes("SENSOR_CABINA")) {
+    return { label: "Sensores · Cabina", icon: "bi-compass-fill", toneClass: "origin-sensor" };
+  }
+  if (upper.includes("SENSOR_BOTON")) {
+    return { label: "Sensores · Botón", icon: "bi-phone-fill", toneClass: "origin-sensor" };
+  }
+  if (upper.includes("SENSOR_STOP")) {
+    return { label: "Sensores (STOP)", icon: "bi-phone-vibrate-fill", toneClass: "origin-stop" };
+  }
+  if (upper.includes("SENSOR")) {
+    return { label: "Sensores · Inclinación", icon: "bi-phone-fill", toneClass: "origin-sensor" };
+  }
+
+  // Control táctil / Joystick (Práctica 4.1)
+  if (upper.includes("JOYSTICK")) {
+    return { label: "Joystick", icon: "bi-joystick", toneClass: "origin-joystick" };
+  }
+  if (upper.includes("BOTON") || upper.includes("BOTÓN")) {
+    return { label: "Botón táctil", icon: "bi-grid-1x2-fill", toneClass: "origin-boton" };
+  }
+  if (upper.includes("PRIORIDAD") || upper.includes("DETENER")) {
+    return { label: "Paro prioritario", icon: "bi-sign-stop-fill", toneClass: "origin-stop" };
+  }
+  if (upper.includes("FIN_DEMO") || upper.includes("DEMO")) {
+    return { label: "Modo DEMO", icon: "bi-play-btn-fill", toneClass: "origin-demo" };
+  }
+  if (upper.includes("THUNDER") || upper.includes("POSTMAN") || upper.includes("SWAGGER")) {
+    return { label: "Cliente externo", icon: "bi-broadcast", toneClass: "origin-external" };
+  }
+
+  return { label: rawOrigin || "Control Web", icon: "bi-globe2", toneClass: "origin-default" };
+}
+
 function formatOriginLabel(rawOrigin = "") {
-  const upper = String(rawOrigin).toUpperCase();
-  if (upper.includes("JOYSTICK")) return "Joystick";
-  if (upper.includes("BOTON") || upper.includes("BOTÓN")) return "Botón táctil";
-  if (upper.includes("PRIORIDAD") || upper.includes("DETENER")) return "Paro prioritario";
-  if (upper.includes("FIN_DEMO")) return "Fin DEMO";
-  if (upper.includes("THUNDER") || upper.includes("POSTMAN")) return "Cliente externo";
-  return rawOrigin || "Control Web";
+  return formatOriginMeta(rawOrigin).label;
 }
 
 function escapeHtml(str) {

@@ -1,7 +1,7 @@
 /**
  * @file app.js
  * @description Orquestador principal de la plataforma comercial multiusuario:
- * CONTROL (4.1) + MONITOREO (4.2) + ADMINISTRACIÓN (4.3) + VISIÓN CV (5.1).
+ * CONTROL (4.1) + MONITOREO (4.2) + ADMINISTRACIÓN (4.3) + VISIÓN CV (5.1) + SENSORES (5.2).
  */
 
 import {
@@ -15,7 +15,7 @@ import {
   fetchDemoMovements,
   sendMovement,
   startDemoOnBackend,
-} from "./api.js?v=4";
+} from "./api.js?v=6";
 
 import {
   switchActiveView,
@@ -30,13 +30,14 @@ import {
   setDemoProgressUI,
   setControlsDisabled,
   highlightActiveButton,
-} from "./ui.js?v=4";
+} from "./ui.js?v=6";
 
-import { VirtualJoystick } from "./joystick.js?v=4";
-import { VehicleWebSocket } from "./ws.js?v=4";
-import { MonitoringManager } from "./monitoring.js?v=4";
-import { AdminManager } from "./admin.js?v=4";
-import { VisionManager } from "./vision.js?v=5";
+import { VirtualJoystick } from "./joystick.js?v=6";
+import { VehicleWebSocket } from "./ws.js?v=6";
+import { MonitoringManager } from "./monitoring.js?v=6";
+import { AdminManager } from "./admin.js?v=6";
+import { VisionManager } from "./vision.js?v=6";
+import { SensorViewManager } from "./sensors.js?v=6";
 
 const state = {
   activeView: "control",
@@ -50,6 +51,7 @@ const state = {
   monitoring: null,
   admin: null,
   vision: null,
+  sensors: null,
   apiOnline: false,
   rdsOnline: false,
   wsOnline: false,
@@ -87,7 +89,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     onDispatchSymbol: async (entry, meta) => {
       if (state.isDemoRunning) {
         if (meta?.priorityStop) {
-          await executePriorityStop("CV_STOP_PRIORITARIO");
+          await executePriorityStop("VISION_CV_STOP");
           return;
         }
         throw new Error("Hay una DEMO en curso. Cancélala o haz ambos puños para DETENER primero.");
@@ -95,7 +97,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       await dispatchVehicleCommand(
         entry.id,
         entry.nombre,
-        meta?.priorityStop ? "CV_STOP_PRIORITARIO" : "CV_MEDIAPIPE",
+        meta?.priorityStop ? "VISION_CV_STOP" : "VISION_CV",
         { rethrow: true }
       );
     },
@@ -104,6 +106,31 @@ document.addEventListener("DOMContentLoaded", async () => {
     },
   });
   state.vision.init();
+
+  // Inicializar módulo de ELECTRÓNICA SENSORIAL (5.2) reutilizando REST, WSS y catálogo activo
+  state.sensors = new SensorViewManager({
+    getCatalogCommands: () => state.commands,
+    getInfrastructureStatus: () => ({
+      apiOnline: state.apiOnline,
+      rdsOnline: state.rdsOnline,
+      wsOnline: state.wsOnline,
+    }),
+    onDispatchSymbol: async (entry, meta) => {
+      const originTag = meta?.originTag || (meta?.priorityStop ? "SENSOR_STOP" : "SENSOR_INCLINACION");
+      if (state.isDemoRunning) {
+        if (meta?.priorityStop) {
+          await executePriorityStop("SENSOR_STOP");
+          return;
+        }
+        throw new Error("Hay una DEMO en curso. Cancélala o pulsa DETENER primero.");
+      }
+      await dispatchVehicleCommand(entry.id, entry.nombre, originTag, { rethrow: true });
+    },
+    onSimulateWsDrop: () => {
+      state.wsClient?.disconnect({ allowReconnect: false, simulated: true });
+    },
+  });
+  state.sensors.init();
 
   applyCommandCatalog(FALLBACK_CATALOG);
 
@@ -148,10 +175,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 /**
- * Cambia la unidad física activa en toda la aplicación (CONTROL, MONITOREO, VISIÓN CV y suscripción WSS)
+ * Cambia la unidad física activa en toda la aplicación (CONTROL, MONITOREO, VISIÓN CV, SENSORES y suscripción WSS)
  */
 async function handleActiveUnitSwitch(newVehicleId) {
-  await state.vision?.handleSafetyDisarm("CAMBIO_DE_UNIDAD", { isError: false });
+  await Promise.all([
+    state.vision?.handleSafetyDisarm("CAMBIO_DE_UNIDAD", { isError: false }),
+    state.sensors?.handleSafetyDisarm("CAMBIO_DE_UNIDAD", { isError: false }),
+  ]);
 
   setActiveVehicleId(newVehicleId);
   const unitSel = document.getElementById("active-unit-select");
@@ -160,7 +190,7 @@ async function handleActiveUnitSwitch(newVehicleId) {
   // Cancelar suscripción WSS del vehículo anterior y conectar al nuevo
   state.wsClient?.switchVehicle(newVehicleId);
 
-  // Actualizar catálogo de botones en CONTROL, leyenda en VISIÓN CV y estado/historial en MONITOREO
+  // Actualizar catálogo de botones en CONTROL, leyenda en VISIÓN CV / SENSORES y estado/historial en MONITOREO
   await Promise.all([
     loadCatalogAndDemos(),
     state.monitoring?.syncFromBackend({ reason: "CAMBIO_UNIDAD", silent: false }),
@@ -172,6 +202,7 @@ function initLifecycleListeners() {
     state.apiOnline = false;
     state.rdsOnline = false;
     state.vision?.handleSafetyDisarm("PERDIDA_DE_RED", { isError: true });
+    state.sensors?.handleSafetyDisarm("PERDIDA_DE_RED", { isError: true });
   });
 
   window.addEventListener("online", () => {
@@ -199,12 +230,17 @@ function initNavigationAndButtons() {
   const tabMonitoreo = document.getElementById("tab-btn-monitoreo");
   const tabAdministracion = document.getElementById("tab-btn-administracion");
   const tabVision = document.getElementById("tab-btn-vision");
+  const tabSensors = document.getElementById("tab-btn-sensors");
 
   const activateMainView = async (targetView) => {
+    // Selección exclusiva de fuente de control: desarmar y enviar STOP al salir de CV o SENSORES
     if (state.activeView === "vision" && targetView !== "vision") {
       await state.vision?.handleSafetyDisarm("CAMBIO_DE_PESTANA", { isError: false });
     }
-    if (targetView === "vision") {
+    if (state.activeView === "sensors" && targetView !== "sensors") {
+      await state.sensors?.handleSafetyDisarm("CAMBIO_DE_PESTANA", { isError: false });
+    }
+    if (targetView === "vision" || targetView === "sensors") {
       state.joystick?.resetToCenter(false);
     }
     state.activeView = targetView;
@@ -237,6 +273,12 @@ function initNavigationAndButtons() {
   if (tabVision) {
     tabVision.addEventListener("click", () => {
       activateMainView("vision");
+    });
+  }
+
+  if (tabSensors) {
+    tabSensors.addEventListener("click", () => {
+      activateMainView("sensors");
     });
   }
 
@@ -328,14 +370,14 @@ function initSharedWebSocketChannel() {
     },
     onDisconnectCallback: ({ simulated } = {}) => {
       state.wsOnline = false;
-      state.vision?.handleSafetyDisarm(
-        simulated ? "WSS_DESCONECTADO_SIMULADO" : "WSS_DESCONECTADO",
-        { isError: true }
-      );
+      const reason = simulated ? "WSS_DESCONECTADO_SIMULADO" : "WSS_DESCONECTADO";
+      state.vision?.handleSafetyDisarm(reason, { isError: true });
+      state.sensors?.handleSafetyDisarm(reason, { isError: true });
     },
     onEventCallback: (payload) => {
       const evento = String(payload.evento || "");
       state.vision?.handleSharedWsEvent(payload, getCommandNameById);
+      state.sensors?.handleSharedWsEvent(payload, getCommandNameById);
 
       if (evento === "CONEXION_ESTABLECIDA") {
         state.wsOnline = true;
@@ -530,8 +572,9 @@ function applyCommandCatalog(commands) {
     }
   );
 
-  // Sincronizar también el catálogo real de comandos en el módulo VISIÓN CV
+  // Sincronizar también el catálogo real de comandos en VISIÓN CV y SENSORES
   state.vision?.syncCatalog(state.commands);
+  state.sensors?.syncCatalog(state.commands);
 }
 
 async function dispatchVehicleCommand(
@@ -545,6 +588,14 @@ async function dispatchVehicleCommand(
 
   updateActiveCommandBadge(nombreComando, isStop);
   highlightActiveButton(comandoId);
+
+  // Registrar el origen exacto en MONITOREO para reflejar Joystick, Botón, Visión CV o Sensores
+  state.monitoring?.registerLocalDispatch({
+    comandoId,
+    nombreComando,
+    origen,
+    vehiculoId: CONFIG.VEHICULO_ID,
+  });
 
   try {
     await sendMovement(comandoId, origen, CONFIG.VEHICULO_ID);
@@ -585,7 +636,9 @@ async function executePriorityStop(motivo = "DETENCIÓN PRIORITARIA") {
   }
 
   state.joystick?.resetToCenter(false);
-  await dispatchVehicleCommand(state.stopCommandId, "Detener", `PRIORIDAD_${motivo}`);
+  const cleanOrigin =
+    motivo === "VISION_CV_STOP" || motivo === "SENSOR_STOP" ? motivo : "PRIORIDAD_STOP";
+  await dispatchVehicleCommand(state.stopCommandId, "Detener", cleanOrigin);
 }
 
 async function runDemoSequence(demoId) {

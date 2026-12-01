@@ -271,7 +271,7 @@ export async function sendMovement(comandoId, origen = "WEB_CONTROL", vehiculoId
   const payload = {
     vehiculo_id: Number(vehiculoId),
     comando_id: Number(comandoId),
-    origen: String(origen).slice(0, 50),
+    origen: String(origen).slice(0, 28),
   };
 
   const runRequest = () =>

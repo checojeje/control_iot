@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="Plataforma Comercial Multiusuario IoT: Control, Monitoreo, Administración y Visión CV" />
+  <meta name="description" content="Plataforma Comercial Multiusuario IoT: Control, Monitoreo, Administración, Visión CV y Sensores" />
   <meta name="theme-color" content="#060a12" />
-  <title>Plataforma Comercial IoT · Control, Monitoreo, Administración y Visión CV</title>
+  <title>Plataforma Comercial IoT · Control, Monitoreo, Administración, Visión CV y Sensores</title>
 
   <!-- Favicon relativo compatible con GitHub Pages -->
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
@@ -21,7 +21,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
 
   <!-- Estilos personalizados dentro de assets/css -->
-  <link rel="stylesheet" href="./assets/css/style.css?v=4" />
+  <link rel="stylesheet" href="./assets/css/style.css?v=6" />
 </head>
 <body>
   <div class="app-viewport">
@@ -37,8 +37,8 @@
         </div>
       </div>
 
-      <!-- NAVEGACIÓN DE LAS 4 APLICACIONES INTEGRADAS (4.1 CONTROL | 4.2 MONITOREO | 4.3 ADMINISTRACIÓN | 5.1 VISIÓN CV) -->
-      <nav class="view-nav-tabs" role="tablist" aria-label="Navegación principal entre Control, Monitoreo, Administración y Visión CV">
+      <!-- NAVEGACIÓN DE LAS 5 APLICACIONES INTEGRADAS (4.1 CONTROL | 4.2 MONITOREO | 4.3 ADMIN | 5.1 VISIÓN CV | 5.2 SENSORES) -->
+      <nav class="view-nav-tabs" role="tablist" aria-label="Navegación principal entre Control, Monitoreo, Administración, Visión CV y Sensores">
         <button
           id="tab-btn-control"
           type="button"
@@ -76,7 +76,7 @@
           data-target-view="administracion"
         >
           <i class="bi bi-shield-lock-fill"></i>
-          <span>ADMINISTRACIÓN</span>
+          <span>ADMIN</span>
         </button>
 
         <button
@@ -90,6 +90,19 @@
         >
           <i class="bi bi-hand-index-thumb-fill"></i>
           <span>VISIÓN CV</span>
+        </button>
+
+        <button
+          id="tab-btn-sensors"
+          type="button"
+          class="view-tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="view-sensors"
+          data-target-view="sensors"
+        >
+          <i class="bi bi-phone-vibrate-fill"></i>
+          <span>SENSORES</span>
         </button>
       </nav>
 
@@ -1079,6 +1092,260 @@
       </div>
     </section>
 
+    <!-- ======================================================================
+         VISTA 5: ELECTRÓNICA SENSORIAL · GIROSCOPIO Y ACELERÓMETRO (PRÁCTICA 5.2)
+         ====================================================================== -->
+    <section
+      id="view-sensors"
+      class="sensors-grid d-none"
+      role="tabpanel"
+      aria-labelledby="tab-btn-sensors"
+    >
+      <!-- COLUMNA IZQUIERDA: MODELO VISUAL DEL TELÉFONO + BRÚJULA + LECTURAS + HABILITACIÓN MANTENIDA -->
+      <article class="glass-card card-sen-stage" aria-label="Control sensorial mediante giroscopio y acelerómetro">
+        <div class="card-header-bar">
+          <div class="card-title-group">
+            <span class="header-icon-chip"><i class="bi bi-phone-vibrate-fill"></i></span>
+            <span>Electrónica Sensorial · Giroscopio y Acelerómetro</span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span id="sen-status-badge" class="status-badge offline">Sensores: Inactivos</span>
+            <span id="sen-system-state-badge" class="cv-state-pill state-desarmado">DESARMADO</span>
+          </div>
+        </div>
+
+        <div class="sen-stage-body">
+          <!-- Aviso claro cuando corre el simulador de escritorio -->
+          <div id="sen-sim-banner" class="sen-sim-banner d-none" role="status">
+            <i class="bi bi-laptop text-warning"></i>
+            <span><strong>SIMULADOR DE ESCRITORIO · SOLO LOCAL:</strong> las lecturas sintéticas no se envían a AWS. Para envío real abre esta URL HTTPS en tu teléfono.</span>
+          </div>
+
+          <!-- Instrumentos gráficos: Teléfono 3D + Nivel de inclinación 2D + Brújula relativa -->
+          <div class="sen-visual-arena">
+            <div class="sen-instrument-card">
+              <span class="sen-inst-title">ORIENTACIÓN 3D (TELÉFONO)</span>
+              <div class="sen-phone-stage">
+                <div id="sen-phone-3d" class="sen-phone-3d" aria-hidden="true">
+                  <div class="sen-phone-notch"></div>
+                  <div class="sen-phone-screen">
+                    <i class="bi bi-arrow-up text-info"></i>
+                    <span>FRENTE</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="sen-instrument-card">
+              <span class="sen-inst-title">NIVEL DE INCLINACIÓN (β / γ)</span>
+              <div class="sen-level-dial" aria-label="Indicador de inclinación y posición neutral">
+                <div class="sen-level-deadzone"></div>
+                <div class="sen-level-cross-h"></div>
+                <div class="sen-level-cross-v"></div>
+                <div id="sen-tilt-bubble" class="sen-tilt-bubble in-neutral"></div>
+              </div>
+            </div>
+
+            <div class="sen-instrument-card">
+              <span class="sen-inst-title">BRÚJULA CABINA (α REL.)</span>
+              <div class="sen-compass-dial" aria-label="Brújula relativa de rotación horizontal">
+                <span class="sen-c-mark sen-c-n">0°</span>
+                <span class="sen-c-mark sen-c-l">IZQ</span>
+                <span class="sen-c-mark sen-c-r">DER</span>
+                <div id="sen-compass-needle" class="sen-compass-needle"></div>
+                <div class="sen-compass-hub"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lecturas en vivo: alpha, beta, gamma, aceleración X, Y, Z y Z Mundo -->
+          <div class="sen-readouts-grid">
+            <div class="sen-read-chip"><span class="sen-read-lbl">α (Z Cabina)</span><strong id="sen-val-alpha" class="sen-read-val">--</strong></div>
+            <div class="sen-read-chip"><span class="sen-read-lbl">β (X Avance)</span><strong id="sen-val-beta" class="sen-read-val">--</strong></div>
+            <div class="sen-read-chip"><span class="sen-read-lbl">γ (Y Giro)</span><strong id="sen-val-gamma" class="sen-read-val">--</strong></div>
+            <div class="sen-read-chip"><span class="sen-read-lbl">Acc X (m/s²)</span><strong id="sen-val-ax" class="sen-read-val">--</strong></div>
+            <div class="sen-read-chip"><span class="sen-read-lbl">Acc Y (m/s²)</span><strong id="sen-val-ay" class="sen-read-val">--</strong></div>
+            <div class="sen-read-chip"><span class="sen-read-lbl">Acc Z (m/s²)</span><strong id="sen-val-az" class="sen-read-val">--</strong></div>
+            <div class="sen-read-chip sen-read-wide"><span class="sen-read-lbl">Z Mundo (Sacudida)</span><strong id="sen-val-wz" class="sen-read-val text-warning">--</strong></div>
+            <div class="sen-read-chip sen-read-wide"><span class="sen-read-lbl">Fuente Acelerómetro</span><strong id="sen-acc-source" class="sen-read-sub">--</strong></div>
+          </div>
+
+          <!-- Estado de gesto, neutralidad y barra de estabilidad -->
+          <div class="sen-gesture-strip">
+            <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+              <div>
+                <span class="cv-tele-label me-1">GESTO:</span>
+                <strong id="sen-live-gesture" class="text-info small">Sensores inactivos</strong>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <span id="sen-neutral-pill" class="sen-neutral-pill is-tilted">SIN LECTURA</span>
+                <span class="small text-secondary">Calib.: <strong id="sen-calibration-text" class="text-info">0°</strong></span>
+              </div>
+            </div>
+            <div class="cv-stability-track" role="progressbar" aria-label="Estabilidad temporal del gesto sensorial">
+              <div id="sen-stability-bar" class="cv-stability-bar" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Habilitación Mantenida (Deadman Switch) + DETENER prioritario -->
+          <div class="sen-deadman-row">
+            <button id="btn-sen-hold-arm" type="button" class="btn-sen-hold" aria-pressed="false">
+              <i class="bi bi-fingerprint fs-5"></i>
+              <div class="d-flex flex-column text-start">
+                <span class="sen-hold-main">MANTENER PRESIONADO PARA MOVER</span>
+                <span class="sen-hold-sub">Requiere posición NEUTRAL · Soltar = DETENER inmediato</span>
+              </div>
+            </button>
+
+            <button id="btn-sen-emergency-stop" type="button" class="btn-cv btn-cv-stop sen-btn-stop-tall" aria-label="Detener vehículo inmediatamente">
+              <i class="bi bi-sign-stop-fill"></i>
+              <span>DETENER</span>
+            </button>
+          </div>
+
+          <!-- Botonera de sensores + calibración + simulador PC -->
+          <div class="sen-controls-row">
+            <button id="btn-sen-start" type="button" class="btn-cv btn-cv-primary">
+              <i class="bi bi-broadcast-pin"></i>
+              <span>Activar Sensores</span>
+            </button>
+            <button id="btn-sen-stop" type="button" class="btn-cv btn-cv-secondary" disabled>
+              <i class="bi bi-stop-circle"></i>
+              <span>Desactivar</span>
+            </button>
+            <button id="btn-sen-calibrate" type="button" class="btn-cv btn-cv-secondary">
+              <i class="bi bi-crosshair"></i>
+              <span>Calibrar Neutral</span>
+            </button>
+            <button id="btn-sen-sim-desktop" type="button" class="btn-cv btn-cv-secondary" title="Probar sensores en PC de escritorio (solo local)">
+              <i class="bi bi-laptop"></i>
+              <span>Simulador PC</span>
+            </button>
+          </div>
+
+          <!-- Controles táctiles para mecanismos restantes del catálogo (Luz, Sonido, Velocidad) -->
+          <div class="sen-aux-wrap">
+            <span class="cv-tele-label">MECANISMOS RESTANTES (TÁCTIL):</span>
+            <div id="sen-aux-buttons" class="sen-aux-buttons"></div>
+          </div>
+
+          <!-- Opciones de operación segura e inversión de signos -->
+          <div class="cv-toggles-row">
+            <label class="cv-toggle-item"><input type="checkbox" id="chk-sen-local-mode" checked /><span>Modo Local</span></label>
+            <label class="cv-toggle-item"><input type="checkbox" id="chk-sen-inv-beta" /><span>Inv. β</span></label>
+            <label class="cv-toggle-item"><input type="checkbox" id="chk-sen-inv-gamma" /><span>Inv. γ</span></label>
+            <label class="cv-toggle-item"><input type="checkbox" id="chk-sen-inv-alpha" /><span>Inv. α</span></label>
+            <button id="btn-sen-sim-ws-drop" type="button" class="btn-admin-action ms-auto" title="Simular desconexión WSS (Prueba D)">
+              <i class="bi bi-wifi-off"></i>
+              <span>Simular Caída WSS</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- COLUMNA DERECHA: TRAZABILIDAD + SIMULADOR LOCAL PC + LEYENDA/UMBRALES + CONSOLA -->
+      <div class="sen-right-stack">
+        <!-- Trazabilidad de 3 etapas -->
+        <section class="glass-card cv-card-pipeline" aria-label="Trazabilidad de comandos sensoriales, HTTP y WSS">
+          <div class="cv-pipe-grid">
+            <div class="cv-pipe-cell">
+              <span class="cv-pipe-label"><i class="bi bi-phone-vibrate me-1"></i>COMANDO SOLICITADO</span>
+              <strong id="sen-pipe-requested" class="cv-pipe-val tone-neutral">En espera (DESARMADO)</strong>
+            </div>
+            <div class="cv-pipe-cell">
+              <span class="cv-pipe-label"><i class="bi bi-cloud-upload me-1"></i>ACEPTACIÓN HTTP REST</span>
+              <strong id="sen-pipe-http" class="cv-pipe-val tone-neutral">Sin envíos</strong>
+            </div>
+            <div class="cv-pipe-cell">
+              <span class="cv-pipe-label"><i class="bi bi-broadcast me-1"></i>ÚLTIMO EVENTO WSS</span>
+              <strong id="sen-pipe-wss" class="cv-pipe-val tone-neutral">Esperando evento...</strong>
+            </div>
+          </div>
+        </section>
+
+        <!-- Simulador Local de Escritorio (solo LOCAL) -->
+        <section class="glass-card sen-sim-card" aria-label="Simulador local de sensores para pruebas en escritorio">
+          <div class="card-header-bar">
+            <div class="card-title-group">
+              <span class="header-icon-chip"><i class="bi bi-sliders"></i></span>
+              <span>Simulador de Escritorio (Solo Local)</span>
+            </div>
+            <div class="d-flex gap-1 flex-wrap">
+              <button id="btn-sim-neutral" type="button" class="btn-admin-action">Neutral</button>
+              <button id="btn-sim-shake-up" type="button" class="btn-admin-action">Sacudida ↑</button>
+              <button id="btn-sim-shake-down" type="button" class="btn-admin-action">Sacudida ↓</button>
+              <button id="btn-sim-null" type="button" class="btn-admin-action">Null</button>
+            </div>
+          </div>
+          <div class="sen-sim-sliders">
+            <label class="cv-slider-item"><span>β Adelante/Atrás</span><input type="range" id="sim-sen-beta" min="-45" max="45" step="1" value="0" /></label>
+            <label class="cv-slider-item"><span>γ Giro Orugas</span><input type="range" id="sim-sen-gamma" min="-45" max="45" step="1" value="0" /></label>
+            <label class="cv-slider-item"><span>α Giro Cabina</span><input type="range" id="sim-sen-alpha" min="-60" max="60" step="1" value="0" /></label>
+          </div>
+        </section>
+
+        <!-- Catálogo de gestos sensoriales + ajuste de umbrales -->
+        <section class="glass-card cv-card-legend" aria-label="Catálogo de gestos sensoriales y umbrales">
+          <div class="card-header-bar">
+            <div class="card-title-group">
+              <span class="header-icon-chip chip-emerald"><i class="bi bi-compass-fill"></i></span>
+              <span>Catálogo Sensorial (Inclinación / Sacudida)</span>
+            </div>
+            <a href="./tests/run-tests.html" target="_blank" rel="noopener noreferrer" class="btn-admin-action text-decoration-none">
+              <i class="bi bi-check2-circle"></i>
+              <span>Pruebas 5.1 + 5.2</span>
+            </a>
+          </div>
+          <div class="mon-table-wrapper cv-legend-wrap">
+            <table class="mon-table cv-legend-table">
+              <thead>
+                <tr>
+                  <th>Fuente</th>
+                  <th>Gesto del Teléfono</th>
+                  <th>Comando</th>
+                  <th class="text-center">ID</th>
+                </tr>
+              </thead>
+              <tbody id="sen-legend-tbody"></tbody>
+            </table>
+          </div>
+          <div class="cv-sliders-bar">
+            <label class="cv-slider-item">
+              <span>Z.M. Orugas <strong id="val-sen-track-dead">10°</strong></span>
+              <input type="range" id="rng-sen-track-dead" min="5" max="20" step="1" value="10" />
+            </label>
+            <label class="cv-slider-item">
+              <span>Z.M. Cabina <strong id="val-sen-cabin-dead">15°</strong></span>
+              <input type="range" id="rng-sen-cabin-dead" min="8" max="30" step="1" value="15" />
+            </label>
+            <label class="cv-slider-item">
+              <span>Estabilidad <strong id="val-sen-stability">250 ms</strong></span>
+              <input type="range" id="rng-sen-stability" min="100" max="600" step="25" value="250" />
+            </label>
+            <label class="cv-slider-item">
+              <span>Sacudida <strong id="val-sen-shake">5 m/s²</strong></span>
+              <input type="range" id="rng-sen-shake" min="3" max="10" step="0.5" value="5" />
+            </label>
+          </div>
+        </section>
+
+        <!-- Consola sensorial cronológica con textContent -->
+        <section class="glass-card cv-card-console" aria-label="Consola sensorial con hora">
+          <div class="card-header-bar">
+            <div class="card-title-group">
+              <span class="header-icon-chip"><i class="bi bi-terminal-fill"></i></span>
+              <span>Consola Sensorial en Tiempo Real</span>
+            </div>
+            <button id="btn-sen-clear-console" type="button" class="btn-admin-action">
+              <i class="bi bi-trash3"></i>
+              <span>Limpiar</span>
+            </button>
+          </div>
+          <div id="sen-console" class="cv-console" role="log" aria-live="polite"></div>
+        </section>
+      </div>
+    </section>
+
     <!-- CRÉDITOS OBLIGATORIOS AL PIE -->
     <footer class="app-footer">
       <span>Desarrollado por Jesús Sergio Quiroz Guzmán · 2026</span>
@@ -1086,6 +1353,6 @@
   </div>
 
   <!-- Lógica modular ES6 dentro de assets/js -->
-  <script type="module" src="./assets/js/app.js?v=5"></script>
+  <script type="module" src="./assets/js/app.js?v=6"></script>
 </body>
 </html>

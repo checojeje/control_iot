@@ -4,7 +4,7 @@
  * Modo VIDEO, numHands: 2, timestamp monotónico y omisión de fotogramas duplicados.
  */
 
-import { MEDIAPIPE_CONFIG } from "./vision-config.js?v=5";
+import { MEDIAPIPE_CONFIG } from "./vision-config.js?v=6";
 
 export class HandTracker {
   constructor() {

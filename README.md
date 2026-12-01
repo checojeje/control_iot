@@ -1,6 +1,6 @@
-# Plataforma Comercial Multiusuario IoT · Control, Monitoreo, Administración y Visión CV
+# Plataforma Comercial Multiusuario IoT · Control, Monitoreo, Administración, Visión CV y Sensores
 
-Sistema web integral y responsivo (*Mobile First* · *Zero-Scroll*) para la comercialización, operación remota (táctil y por visión por computadora), telemetría en tiempo real y administración de vehículos IoT (**Excavadora IoT** y **Rover Explorador 4WD**). Conecta mediante **HTTPS (`Fetch API` con `async/await`)** y **WebSocket Seguro (`WSS`)** con un servidor **Python / FastAPI** en **AWS** y base de datos relacional **Amazon RDS MySQL (`vehiculo_iot`)**.
+Sistema web integral y responsivo (*Mobile First* · *Zero-Scroll*) para la comercialización, operación remota (táctil, visión por computadora y sensores inerciales del teléfono), telemetría en tiempo real con trazabilidad por origen y administración de vehículos IoT (**Excavadora IoT** y **Rover Explorador 4WD**). Conecta mediante **HTTPS (`Fetch API` con `async/await`)** y **WebSocket Seguro (`WSS`)** con un servidor **Python / FastAPI** en **AWS** y base de datos relacional **Amazon RDS MySQL (`vehiculo_iot`)**.
 
 - **Aplicación en producción (GitHub Pages)**: [https://checojeje.github.io/control_iot/](https://checojeje.github.io/control_iot/)
 - **Repositorio Frontend**: [https://github.com/checojeje/control_iot](https://github.com/checojeje/control_iot)
@@ -17,8 +17,8 @@ Sistema web integral y responsivo (*Mobile First* · *Zero-Scroll*) para la come
    - **Paro de Emergencia Prioritario (`DETENER VEHÍCULO`)** y **Modo Automático (`DEMO`)** con barra de progreso y cancelación instantánea.
 
 2. **Módulo de MONITOREO en Tiempo Real**:
-   - **Tarjeta Destacada del Último Movimiento Reportado**: Comando, código real, unidad monitoreada, fecha verificada (`DD/MM/YYYY`), hora local en formato 12h (`HH:MM:SS a. m./p. m.`) y distinción entre persistencia en RDS (`REST`), evento en vivo (`WSS`) y pasos internos de `DEMO`.
-   - **Tabla Dinámica de los 10 Movimientos Individuales Más Recientes**: Ordenada del más reciente al más antiguo, deduplicada por `id_historial` y aislada por unidad y propietario.
+   - **Tarjeta Destacada del Último Movimiento Reportado**: Comando, código real, unidad monitoreada, fecha verificada (`DD/MM/YYYY`), hora local en formato 12h (`HH:MM:SS a. m./p. m.`), origen real del comando (**Joystick**, **Botón táctil**, **Visión CV**, **Sensores · Inclinación/Cabina/Sacudida**, **Paro prioritario** o **Cliente externo**) y distinción entre persistencia en RDS (`REST`), evento en vivo (`WSS`) y pasos internos de `DEMO`.
+   - **Tabla Dinámica de los 10 Movimientos Individuales Más Recientes**: Ordenada del más reciente al más antiguo, deduplicada por `id_historial`, con etiquetas diferenciadas por origen visibles en PC y móvil, y aislada por unidad y propietario.
 
 3. **Módulo de ADMINISTRACIÓN Comercial Multiusuario**:
    - **Dashboard Comercial**: Métricas en vivo de modelos comerciales, unidades físicas, unidades vendidas, unidades en exhibición, clientes compradores y secuencias DEMO.
@@ -33,6 +33,12 @@ Sistema web integral y responsivo (*Mobile First* · *Zero-Scroll*) para la come
    - **Geometría pura (`gesture-engine.js`)**: Vector `0 → 9` con calibración neutral, zona muerta e histéresis, ángulos PIP/MCP de dedos, razón normalizada de pinza `4–8 / 0–9` y control bimanual (Mano Izquierda = tracción direccional; Mano Derecha = mecanismos como garra, cabina, luz, sonido y velocidad; **Ambos puños = `DETENER` inmediato**).
    - **Máquina de estados y seguridad (`command-controller.js`)**: Estados `DESARMADO`, `LOCAL`, `ARMADO`, `ENVIANDO` y `ERROR`. Inicia siempre **desarmado** en **Modo Simulación Local**, filtra estabilidad (`250 ms`) y pérdida/conflicto (`200 ms`), bloquea ráfagas duplicadas, ignora respuestas HTTP tardías tras `STOP` y desarma enviando `DETENER` al cambiar de pestaña, cambiar de unidad, perder `WSS` o cerrar cámara.
    - **Pruebas unitarias sintéticas**: Disponibles en `./tests/run-tests.html` para verificar landmarks sintéticos, lateralidad invertida, gestos ambiguos/conflicto y máquina temporal sin cámara.
+
+5. **Módulo de SENSORES · Electrónica Sensorial del Teléfono (Práctica 5.2)**:
+   - **Lectura Inercial Segura (`sensor-manager.js`)**: Utiliza `DeviceOrientationEvent` (`alpha`, `beta`, `gamma` en grados) y `DeviceMotionEvent` (`acceleration` sin gravedad en m/s², o estimación de gravedad validada como respaldo), solicitando permisos explícitos (`requestPermission`) en iOS 13+ desde botón y retirando listeners al desactivar.
+   - **Motores Puros sin DOM (`orientation-engine.js` y `shake-engine.js`)**: Normalización de pantalla, calibración neutral, normalización circular `359° ↔ 0°` en `alpha`, suavizado exponencial, zona muerta (`10°` orugas / `15°` cabina), histéresis (`4°`), estabilidad (`250 ms`), proyección de aceleración lineal al eje vertical del mundo (`Z mundo`) y detección de sacudida vertical (`≥ 5 m/s²`, ventana frenado `100–300 ms`, bloqueo `800 ms` sin doble conteo y pulso simulado `500 ms` + `DETENER` automático).
+   - **Control Seguro (`sensor-controller.js`)**: Inicia siempre **DESARMADO** en **Modo Simulación Local**, exige **posición neutral** y **habilitación mantenida** (*deadman switch*) para operar en AWS, desarma enviando `DETENER` al soltar, ocultar pantalla, detectar datos obsoletos (`> 500 ms`), cambiar de pestaña/unidad o perder `WSS`, e incluye un **Simulador de Escritorio estrictamente SOLO LOCAL** y controles táctiles para los mecanismos restantes (`Luz`, `Sonido`, `Velocidad`).
+   - **Compatibilidad Android / iOS**: Requiere **HTTPS** (GitHub Pages). En Android Chrome/Edge/Brave los sensores inerciales se habilitan al pulsar *Activar Sensores*; en iOS Safari 13+ solicita autorización explícita de movimiento y orientación desde el botón. Las pruebas unitarias sintéticas de la práctica 5.1 y 5.2 se ejecutan juntas en `./tests/run-tests.html`.
 
 ---
 
@@ -68,30 +74,37 @@ erDiagram
 ## 4. Estructura Modular del Proyecto
 
 ```text
-├── index.html                  # Interfaz integrada con pestañas CONTROL | MONITOREO | ADMINISTRACIÓN | VISIÓN CV
+├── index.html                  # Interfaz integrada: CONTROL | MONITOREO | ADMIN | VISIÓN CV | SENSORES
 ├── README.md                   # Documentación técnica integral del sistema
 ├── tests/
-│   ├── gesture-engine.test.js  # Pruebas unitarias sintéticas de geometría (21 pts) y filtro temporal
-│   └── run-tests.html          # Ejecutor visual en navegador de pruebas sintéticas
+│   ├── gesture-engine.test.js  # Pruebas sintéticas Práctica 5.1 (21 landmarks y filtro temporal)
+│   ├── sensor-engine.test.js   # Pruebas sintéticas Práctica 5.2 (cruce 359°/0°, sacudida, deadman)
+│   └── run-tests.html          # Ejecutor visual en navegador de las pruebas sintéticas 5.1 + 5.2
 └── assets/
     ├── favicon.svg             # Icono vectorial del sistema
     ├── css/
     │   └── style.css           # Diseño Industrial Cockpit (100dvh Zero-Scroll responsivo)
     └── js/
-        ├── app.js              # Orquestador general: 4 vistas, cambio de unidad y sesión WSS compartida
+        ├── app.js              # Orquestador general: 5 vistas, control exclusivo y sesión WSS compartida
         ├── api.js              # Cliente HTTP Fetch (Bearer token, X-Session-Role y rutas REST)
         ├── ws.js               # Cliente WebSocket compartido con cambio dinámico de unidad y eventos de caída
         ├── admin.js            # Módulo de Administración, Roles, CRUD, Editor de Demos y Auditoría
-        ├── monitoring.js       # Tarjeta de último movimiento, tabla de 10 registros y reconciliación
+        ├── monitoring.js       # Tarjeta de último movimiento, tabla de 10 registros y etiquetas de origen
         ├── datetime.js         # Conversión de marcas temporales UTC de Amazon RDS a hora local 12h
         ├── joystick.js         # Controlador del joystick virtual (Pointer Events + teclado)
         ├── ui.js               # Renderizado de controles táctiles (press-and-hold RC), pestañas, alertas e indicadores
-        ├── vision.js           # Controlador de la vista VISIÓN CV, Canvas 21 puntos y trazabilidad REST/WSS
+        ├── vision.js           # Controlador de la vista VISIÓN CV (5.1), Canvas 21 puntos y trazabilidad REST/WSS
         ├── vision-config.js    # URLs fijadas de MediaPipe 0.10.14, umbrales geométricos y catálogo de gestos
         ├── camera.js           # Captura segura getUserMedia (solo video) y liberación de tracks
         ├── hand-tracker.js     # Wrapper de HandLandmarker (modo VIDEO, numHands: 2, GPU->CPU fallback)
         ├── gesture-engine.js   # Motor geométrico puro sin DOM (vector 0→9, ángulos, pinza 4–8/0–9, conflictos)
-        └── command-controller.js # Máquina de estados segura (250 ms estabilidad / 200 ms pérdida / STOP prioritario)
+        ├── command-controller.js # Máquina de estados segura CV (250 ms estabilidad / 200 ms pérdida / STOP)
+        ├── sensors.js          # Controlador de la vista SENSORES (5.2), teléfono 3D, brújula, simulador PC y consola
+        ├── sensor-config.js    # Umbrales sensoriales (10°/15°, 250 ms, 5 m/s², 800 ms bloqueo, 500 ms pulso)
+        ├── sensor-manager.js   # Lectura segura DeviceOrientation/DeviceMotion, permisos iOS y estimador de gravedad
+        ├── orientation-engine.js # Motor puro de orientación (normalización 359°/0°, zona muerta, histéresis, conflictos)
+        ├── shake-engine.js     # Motor puro de sacudida vertical proyectada al eje Z del mundo (sin doble conteo)
+        └── sensor-controller.js # Máquina de estados segura sensorial con habilitación mantenida (deadman)
 ```
 
 ---

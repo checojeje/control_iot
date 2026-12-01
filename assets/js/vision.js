@@ -5,16 +5,16 @@
  * Reutiliza la sesión WSS compartida, el cliente REST y el catálogo de comandos de la unidad activa.
  */
 
-import { GESTURE_DEFAULTS, SYSTEM_STATES, GESTURE_LEGEND_CATALOG } from "./vision-config.js?v=5";
-import { CameraManager } from "./camera.js?v=4";
-import { HandTracker } from "./hand-tracker.js?v=5";
+import { GESTURE_DEFAULTS, SYSTEM_STATES, GESTURE_LEGEND_CATALOG } from "./vision-config.js?v=6";
+import { CameraManager } from "./camera.js?v=6";
+import { HandTracker } from "./hand-tracker.js?v=6";
 import {
   evaluateBimanualGestures,
   HAND_CONNECTIONS,
   LANDMARK_INDEX,
-} from "./gesture-engine.js?v=4";
-import { CommandController } from "./command-controller.js?v=4";
-import { showErrorBanner, hideErrorBanner } from "./ui.js?v=4";
+} from "./gesture-engine.js?v=6";
+import { CommandController } from "./command-controller.js?v=6";
+import { showErrorBanner, hideErrorBanner } from "./ui.js?v=6";
 
 export class VisionManager {
   constructor({
