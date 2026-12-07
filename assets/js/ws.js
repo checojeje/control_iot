@@ -4,8 +4,8 @@
  * Soporta cambio dinámico de unidad física cancelando la suscripción anterior y notificación de desconexión.
  */
 
-import { CONFIG, getActiveWsUrl } from "./api.js?v=6";
-import { setIndicatorState } from "./ui.js?v=6";
+import { CONFIG, getActiveWsUrl } from "./api.js?v=8";
+import { setIndicatorState } from "./ui.js?v=8";
 
 export class VehicleWebSocket {
   constructor({ onEventCallback, onOpenCallback, onReconnectCallback, onDisconnectCallback }) {

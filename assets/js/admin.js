@@ -26,10 +26,10 @@ import {
   fetchAuthorizedDemosWithSteps,
   saveCompleteDemo,
   testCrossVehicleAccess,
-} from "./api.js?v=6";
+} from "./api.js?v=8";
 
-import { parseBackendTimestamp } from "./datetime.js?v=6";
-import { showErrorBanner, hideErrorBanner } from "./ui.js?v=6";
+import { parseBackendTimestamp } from "./datetime.js?v=8";
+import { showErrorBanner, hideErrorBanner } from "./ui.js?v=8";
 
 export class AdminManager {
   constructor({ onUnitChanged, onDemosUpdated }) {

@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pruebas Sintéticas CV (5.1) y Sensores (5.2) · Plataforma IoT</title>
+  <title>Pruebas Sintéticas 5.1 (CV), 5.2 (Sensores) y 5.3 (Voz IA) · Plataforma IoT</title>
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <style>
     body { background: #060a12; color: #f8fafc; font-family: system-ui, sans-serif; padding: 24px; }
-    .test-card { background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 14px; padding: 20px; max-width: 1040px; margin: 0 auto; }
+    .test-card { background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 14px; padding: 20px; max-width: 1080px; margin: 0 auto; }
     .badge-pass { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
     .badge-fail { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
   </style>
@@ -17,10 +17,11 @@
   <div class="test-card">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
       <div>
-        <h1 class="h4 fw-bold mb-1">Suite de Pruebas Unitarias Sintéticas · Prácticas 5.1 (CV) y 5.2 (Sensores)</h1>
+        <h1 class="h4 fw-bold mb-1">Suite de Pruebas Unitarias Sintéticas · Prácticas 5.1 (CV), 5.2 (Sensores) y 5.3 (Voz IA)</h1>
         <p class="text-secondary small mb-0">
           Valida <code>gesture-engine.js</code>, <code>command-controller.js</code>, <code>orientation-engine.js</code>,
-          <code>shake-engine.js</code> y <code>sensor-controller.js</code> sin cámara, teléfono ni red.
+          <code>shake-engine.js</code>, <code>sensor-controller.js</code>, <code>voice-validator.js</code> y <code>voice-controller.js</code>
+          sin cámara, teléfono, micrófono ni cuota de IA.
         </p>
       </div>
       <span id="summary-badge" class="badge fs-6 px-3 py-2 bg-info text-dark">Ejecutando...</span>
@@ -35,13 +36,15 @@
     </div>
   </div>
   <script type="module">
-    import { runAllSyntheticTests } from "./gesture-engine.test.js?v=6";
-    import { runAllSensorTests } from "./sensor-engine.test.js?v=6";
+    import { runAllSyntheticTests } from "./gesture-engine.test.js?v=8";
+    import { runAllSensorTests } from "./sensor-engine.test.js?v=8";
+    import { runAllVoiceTests } from "./voice-engine.test.js?v=8";
     const tbody = document.getElementById("test-results-tbody");
     const summaryBadge = document.getElementById("summary-badge");
     const cvResults = await runAllSyntheticTests();
     const sensorResults = await runAllSensorTests();
-    const results = [...cvResults, ...sensorResults];
+    const voiceResults = await runAllVoiceTests();
+    const results = [...cvResults, ...sensorResults, ...voiceResults];
     const okCount = results.filter((r) => r.passed).length;
     summaryBadge.textContent = `${okCount} / ${results.length} APROBADAS`;
     summaryBadge.className = okCount === results.length ? "badge fs-6 px-3 py-2 badge-pass" : "badge fs-6 px-3 py-2 badge-fail";

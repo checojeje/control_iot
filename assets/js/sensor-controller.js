@@ -9,7 +9,7 @@
  * - Descarta respuestas HTTP tardías con commandEpoch y bloquea ráfagas duplicadas.
  */
 
-import { SENSOR_SYSTEM_STATES, SENSOR_DEFAULTS } from "./sensor-config.js?v=6";
+import { SENSOR_SYSTEM_STATES, SENSOR_DEFAULTS } from "./sensor-config.js?v=8";
 
 export class SensorCommandController {
   constructor({

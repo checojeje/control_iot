@@ -11,8 +11,8 @@ import {
   CONFIG,
   fetchVehicleLastState,
   fetchVehicleHistory,
-} from "./api.js?v=6";
-import { parseBackendTimestamp } from "./datetime.js?v=6";
+} from "./api.js?v=8";
+import { parseBackendTimestamp } from "./datetime.js?v=8";
 
 const MOVEMENT_VISUALS = {
   1: { icon: "bi-arrow-up-circle-fill", tone: "tone-cyan", label: "Avanzar" },
@@ -652,6 +652,14 @@ function resolveMovementVisual(codigo, nombre = "") {
 
 function formatOriginMeta(rawOrigin = "") {
   const upper = String(rawOrigin || "").toUpperCase();
+
+  // IA por Voz (Práctica 5.3)
+  if (upper.includes("VOZ_IA_STOP")) {
+    return { label: "Voz IA (STOP)", icon: "bi-mic-mute-fill", toneClass: "origin-stop" };
+  }
+  if (upper.includes("VOZ_IA") || upper.includes("VOICE")) {
+    return { label: "Voz IA", icon: "bi-mic-fill", toneClass: "origin-voice" };
+  }
 
   // Visión por computadora (Práctica 5.1)
   if (upper.includes("VISION_CV_STOP") || upper.includes("CV_STOP")) {

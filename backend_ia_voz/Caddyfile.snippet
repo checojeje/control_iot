@@ -1,0 +1,18 @@
+# Agregar estas 3 líneas dentro del bloque api-iot-sergio.duckdns.org en /etc/caddy/Caddyfile
+# (antes del reverse_proxy general hacia 127.0.0.1:8000) para exponer el servicio auxiliar 5.3 por HTTPS:
+#
+# api-iot-sergio.duckdns.org {
+#     handle /voice/* {
+#         reverse_proxy 127.0.0.1:8001
+#     }
+#     handle {
+#         reverse_proxy 127.0.0.1:8000
+#     }
+# }
+#
+# Después recargar Caddy en EC2:
+#   sudo systemctl reload caddy
+# Y ejecutar el servicio auxiliar en su propio entorno virtual:
+#   python3 -m venv .venv && source .venv/bin/activate
+#   pip install -r requirements.txt
+#   uvicorn main:app --host 127.0.0.1 --port 8001

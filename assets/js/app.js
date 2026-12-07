@@ -1,7 +1,7 @@
 /**
  * @file app.js
  * @description Orquestador principal de la plataforma comercial multiusuario:
- * CONTROL (4.1) + MONITOREO (4.2) + ADMINISTRACIÓN (4.3) + VISIÓN CV (5.1) + SENSORES (5.2).
+ * CONTROL (4.1) + MONITOREO (4.2) + ADMINISTRACIÓN (4.3) + VISIÓN CV (5.1) + SENSORES (5.2) + VOZ IA (5.3).
  */
 
 import {
@@ -15,7 +15,7 @@ import {
   fetchDemoMovements,
   sendMovement,
   startDemoOnBackend,
-} from "./api.js?v=6";
+} from "./api.js?v=8";
 
 import {
   switchActiveView,
@@ -30,14 +30,15 @@ import {
   setDemoProgressUI,
   setControlsDisabled,
   highlightActiveButton,
-} from "./ui.js?v=6";
+} from "./ui.js?v=8";
 
-import { VirtualJoystick } from "./joystick.js?v=6";
-import { VehicleWebSocket } from "./ws.js?v=6";
-import { MonitoringManager } from "./monitoring.js?v=6";
-import { AdminManager } from "./admin.js?v=6";
-import { VisionManager } from "./vision.js?v=6";
-import { SensorViewManager } from "./sensors.js?v=7";
+import { VirtualJoystick } from "./joystick.js?v=8";
+import { VehicleWebSocket } from "./ws.js?v=8";
+import { MonitoringManager } from "./monitoring.js?v=8";
+import { AdminManager } from "./admin.js?v=8";
+import { VisionManager } from "./vision.js?v=8";
+import { SensorViewManager } from "./sensors.js?v=8";
+import { VoiceViewManager } from "./voice.js?v=8";
 
 const state = {
   activeView: "control",
@@ -52,6 +53,7 @@ const state = {
   admin: null,
   vision: null,
   sensors: null,
+  voice: null,
   apiOnline: false,
   rdsOnline: false,
   wsOnline: false,
@@ -132,6 +134,31 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   state.sensors.init();
 
+  // Inicializar módulo de IA POR VOZ (5.3) reutilizando REST, WSS y catálogo activo
+  state.voice = new VoiceViewManager({
+    getCatalogCommands: () => state.commands,
+    getInfrastructureStatus: () => ({
+      apiOnline: state.apiOnline,
+      rdsOnline: state.rdsOnline,
+      wsOnline: state.wsOnline,
+    }),
+    onDispatchSymbol: async (entry, meta) => {
+      const originTag = meta?.originTag || (meta?.priorityStop ? "VOZ_IA_STOP" : "VOZ_IA");
+      if (state.isDemoRunning) {
+        if (meta?.priorityStop) {
+          await executePriorityStop("VOZ_IA_STOP");
+          return;
+        }
+        throw new Error("Hay una DEMO en curso. Cancélala o pulsa DETENER primero.");
+      }
+      await dispatchVehicleCommand(entry.id, entry.nombre, originTag, { rethrow: true });
+    },
+    onSimulateWsDrop: () => {
+      state.wsClient?.disconnect({ allowReconnect: false, simulated: true });
+    },
+  });
+  state.voice.init();
+
   applyCommandCatalog(FALLBACK_CATALOG);
 
   // Inicializar módulo de MONITOREO (4.2)
@@ -181,6 +208,7 @@ async function handleActiveUnitSwitch(newVehicleId) {
   await Promise.all([
     state.vision?.handleSafetyDisarm("CAMBIO_DE_UNIDAD", { isError: false }),
     state.sensors?.handleSafetyDisarm("CAMBIO_DE_UNIDAD", { isError: false }),
+    state.voice?.handleSafetyDisarm("CAMBIO_DE_UNIDAD", { isError: false }),
   ]);
 
   setActiveVehicleId(newVehicleId);
@@ -203,6 +231,7 @@ function initLifecycleListeners() {
     state.rdsOnline = false;
     state.vision?.handleSafetyDisarm("PERDIDA_DE_RED", { isError: true });
     state.sensors?.handleSafetyDisarm("PERDIDA_DE_RED", { isError: true });
+    state.voice?.handleSafetyDisarm("PERDIDA_DE_RED", { isError: true });
   });
 
   window.addEventListener("online", () => {
@@ -231,22 +260,29 @@ function initNavigationAndButtons() {
   const tabAdministracion = document.getElementById("tab-btn-administracion");
   const tabVision = document.getElementById("tab-btn-vision");
   const tabSensors = document.getElementById("tab-btn-sensors");
+  const tabVoice = document.getElementById("tab-btn-voice");
 
   const activateMainView = async (targetView) => {
-    // Selección exclusiva de fuente de control: desarmar y enviar STOP al salir de CV o SENSORES
+    // Selección exclusiva de fuente de control: desarmar y enviar STOP al salir de CV, SENSORES o VOZ IA
     if (state.activeView === "vision" && targetView !== "vision") {
       await state.vision?.handleSafetyDisarm("CAMBIO_DE_PESTANA", { isError: false });
     }
     if (state.activeView === "sensors" && targetView !== "sensors") {
       await state.sensors?.handleSafetyDisarm("CAMBIO_DE_PESTANA", { isError: false });
     }
-    if (targetView === "vision" || targetView === "sensors") {
+    if (state.activeView === "voice" && targetView !== "voice") {
+      await state.voice?.handleSafetyDisarm("CAMBIO_DE_PESTANA", { isError: false });
+    }
+    if (targetView === "vision" || targetView === "sensors" || targetView === "voice") {
       state.joystick?.resetToCenter(false);
     }
     state.activeView = targetView;
     switchActiveView(targetView);
     if (targetView === "vision") {
       state.vision?.onViewActivated();
+    }
+    if (targetView === "voice") {
+      state.voice?.refreshAiHealth();
     }
   };
 
@@ -279,6 +315,12 @@ function initNavigationAndButtons() {
   if (tabSensors) {
     tabSensors.addEventListener("click", () => {
       activateMainView("sensors");
+    });
+  }
+
+  if (tabVoice) {
+    tabVoice.addEventListener("click", () => {
+      activateMainView("voice");
     });
   }
 
@@ -373,11 +415,13 @@ function initSharedWebSocketChannel() {
       const reason = simulated ? "WSS_DESCONECTADO_SIMULADO" : "WSS_DESCONECTADO";
       state.vision?.handleSafetyDisarm(reason, { isError: true });
       state.sensors?.handleSafetyDisarm(reason, { isError: true });
+      state.voice?.handleSafetyDisarm(reason, { isError: true });
     },
     onEventCallback: (payload) => {
       const evento = String(payload.evento || "");
       state.vision?.handleSharedWsEvent(payload, getCommandNameById);
       state.sensors?.handleSharedWsEvent(payload, getCommandNameById);
+      state.voice?.handleSharedWsEvent(payload, getCommandNameById);
 
       if (evento === "CONEXION_ESTABLECIDA") {
         state.wsOnline = true;
@@ -572,9 +616,10 @@ function applyCommandCatalog(commands) {
     }
   );
 
-  // Sincronizar también el catálogo real de comandos en VISIÓN CV y SENSORES
+  // Sincronizar también el catálogo real de comandos en VISIÓN CV, SENSORES y VOZ IA
   state.vision?.syncCatalog(state.commands);
   state.sensors?.syncCatalog(state.commands);
+  state.voice?.syncCatalog(state.commands);
 }
 
 async function dispatchVehicleCommand(
@@ -637,7 +682,9 @@ async function executePriorityStop(motivo = "DETENCIÓN PRIORITARIA") {
 
   state.joystick?.resetToCenter(false);
   const cleanOrigin =
-    motivo === "VISION_CV_STOP" || motivo === "SENSOR_STOP" ? motivo : "PRIORIDAD_STOP";
+    motivo === "VISION_CV_STOP" || motivo === "SENSOR_STOP" || motivo === "VOZ_IA_STOP"
+      ? motivo
+      : "PRIORIDAD_STOP";
   await dispatchVehicleCommand(state.stopCommandId, "Detener", cleanOrigin);
 }
 

@@ -8,8 +8,8 @@
  * - Ofrece inyección de muestras para el simulador de escritorio SOLO LOCAL.
  */
 
-import { SENSOR_DEFAULTS } from "./sensor-config.js?v=6";
-import { smoothValue, smoothCircularAngle, remapAxesForScreenOrientation } from "./orientation-engine.js?v=6";
+import { SENSOR_DEFAULTS } from "./sensor-config.js?v=8";
+import { smoothValue, smoothCircularAngle, remapAxesForScreenOrientation } from "./orientation-engine.js?v=8";
 
 export class SensorManager {
   constructor({ onSample = null, onStatusChange = null, onLog = null } = {}) {

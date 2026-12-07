@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="Plataforma Comercial Multiusuario IoT: Control, Monitoreo, Administración, Visión CV y Sensores" />
+  <meta name="description" content="Plataforma Comercial Multiusuario IoT: Control, Monitoreo, Administración, Visión CV, Sensores y Voz IA" />
   <meta name="theme-color" content="#060a12" />
-  <title>Plataforma Comercial IoT · Control, Monitoreo, Administración, Visión CV y Sensores</title>
+  <title>Plataforma Comercial IoT · Control, Monitoreo, Admin, Visión CV, Sensores y Voz IA</title>
 
   <!-- Favicon relativo compatible con GitHub Pages -->
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
@@ -21,7 +21,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
 
   <!-- Estilos personalizados dentro de assets/css -->
-  <link rel="stylesheet" href="./assets/css/style.css?v=6" />
+  <link rel="stylesheet" href="./assets/css/style.css?v=8" />
 </head>
 <body>
   <div class="app-viewport">
@@ -103,6 +103,19 @@
         >
           <i class="bi bi-phone-vibrate-fill"></i>
           <span>SENSORES</span>
+        </button>
+
+        <button
+          id="tab-btn-voice"
+          type="button"
+          class="view-tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="view-voice"
+          data-target-view="voice"
+        >
+          <i class="bi bi-mic-fill"></i>
+          <span>VOZ IA</span>
         </button>
       </nav>
 
@@ -1346,6 +1359,210 @@
       </div>
     </section>
 
+    <!-- ======================================================================
+         VISTA 6: IA PARA IoT · CONTROL POR VOZ EN ESPAÑOL (PRÁCTICA 5.3)
+         ====================================================================== -->
+    <section
+      id="view-voice"
+      class="voice-grid d-none"
+      role="tabpanel"
+      aria-labelledby="tab-btn-voice"
+    >
+      <!-- COLUMNA IZQUIERDA: MICRÓFONO + ONDA + PROPUESTA JSON + CONFIRMACIÓN EXPLÍCITA -->
+      <article class="glass-card card-voice-stage" aria-label="Captura de voz e interpretación con IA">
+        <div class="card-header-bar">
+          <div class="card-title-group">
+            <span class="header-icon-chip chip-emerald"><i class="bi bi-mic-fill"></i></span>
+            <span>IA por Voz · Español (Gemini / Groq)</span>
+          </div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span id="voice-ai-badge" class="status-badge checking">IA: Sin verificar</span>
+            <span id="voice-system-state-badge" class="cv-state-pill state-desarmado">DESARMADO</span>
+          </div>
+        </div>
+
+        <div class="voice-stage-body">
+          <!-- Aviso de privacidad obligatorio (punto 10.5) -->
+          <div class="voice-privacy-box" role="note">
+            <i class="bi bi-shield-exclamation text-info"></i>
+            <span>
+              <strong>Privacidad:</strong> al grabar con Gemini o Groq, tu audio (máx. 8 s / 2 MB) se envía al servicio auxiliar HTTPS para interpretarse sin almacenarse. No grabes a terceros. La IA solo <em>propone</em>; requiere confirmación manual.
+            </span>
+          </div>
+
+          <!-- Selector de proveedor IA + latencia + comprobación de salud IA -->
+          <div class="voice-provider-bar">
+            <div class="d-flex align-items-center gap-2 flex-fill">
+              <label for="select-voice-provider" class="cv-tele-label mb-0">PROVEEDOR IA:</label>
+              <select id="select-voice-provider" class="form-select form-select-sm voice-provider-select">
+                <option value="gemini">Gemini (Audio multimodal → JSON · Gratis AI Studio)</option>
+                <option value="groq">Groq (Whisper + Chat JSON · Free Plan)</option>
+                <option value="local">Simulador Local (Sin cuota IA · Solo pruebas)</option>
+              </select>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <span class="panel-tag">Latencia: <strong id="voice-latency-val" class="text-info">-- ms</strong></span>
+              <button id="btn-voice-check-ai" type="button" class="btn-admin-action" title="Comprobar /voice/health en EC2">
+                <i class="bi bi-heart-pulse"></i>
+                <span>Probar IA</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Visualizador de onda de audio en Canvas + temporizador de grabación -->
+          <div class="voice-wave-box">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="cv-tele-label"><i class="bi bi-soundwave text-info me-1"></i>ONDA DE AUDIO (MÁX. 8 s · 2 MB)</span>
+              <strong id="voice-rec-timer" class="font-monospace small text-info">0.0 / 8.0 s</strong>
+            </div>
+            <canvas id="voice-wave-canvas" class="voice-wave-canvas" width="600" height="72" aria-label="Onda de audio del micrófono"></canvas>
+          </div>
+
+          <!-- Botonera de grabación, armado y DETENER directo sin IA -->
+          <div class="cv-controls-row">
+            <button id="btn-voice-record" type="button" class="btn-cv btn-cv-primary">
+              <i class="bi bi-record-circle-fill"></i>
+              <span>Grabar</span>
+            </button>
+            <button id="btn-voice-finish" type="button" class="btn-cv btn-cv-secondary" disabled>
+              <i class="bi bi-send-check-fill"></i>
+              <span>Finalizar</span>
+            </button>
+            <button id="btn-voice-cancel" type="button" class="btn-cv btn-cv-secondary" disabled>
+              <i class="bi bi-x-circle"></i>
+              <span>Cancelar</span>
+            </button>
+            <button id="btn-voice-toggle-arm" type="button" class="btn-cv btn-cv-arm">
+              <i class="bi bi-broadcast-pin"></i>
+              <span>Habilitar Envío Real</span>
+            </button>
+            <button id="btn-voice-emergency-stop" type="button" class="btn-cv btn-cv-stop" aria-label="Detener vehículo directamente sin IA">
+              <i class="bi bi-sign-stop-fill"></i>
+              <span>DETENER</span>
+            </button>
+          </div>
+
+          <!-- Entrada de texto de prueba (alternativa clara si no hay micrófono o permiso denegado) -->
+          <div class="voice-text-fallback">
+            <span class="cv-tele-label">ENTRADA DE TEXTO DE PRUEBA (SIN MICRÓFONO / PRUEBAS DE FRASES):</span>
+            <div class="voice-text-row">
+              <input
+                type="text"
+                id="input-voice-text"
+                class="form-control form-control-sm"
+                placeholder="Ej. «levanta el brazo», «gira la cabina a la derecha», «no avances»..."
+                maxlength="200"
+              />
+              <button id="btn-voice-interpret-text" type="button" class="btn-cv btn-cv-primary px-3">
+                <i class="bi bi-stars"></i>
+                <span>Interpretar</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tarjeta de Propuesta JSON + Botón Confirmar / Descartar explícito -->
+          <div class="voice-proposal-box">
+            <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+              <div class="d-flex flex-column gap-1">
+                <span class="cv-tele-label">TRANSCRIPCIÓN RECONOCIDA</span>
+                <strong id="voice-transcription-text" class="small text-light">Sin transcripción activa...</strong>
+                <span class="cv-tele-label mt-1">INTENCIÓN PROPUESTA (VALIDADA CONTRA CATÁLOGO)</span>
+                <strong id="voice-proposed-command" class="voice-intent-val text-secondary">En espera de instrucción</strong>
+              </div>
+              <div class="d-flex gap-2">
+                <button id="btn-voice-confirm" type="button" class="btn-demo-start py-2 px-3" disabled>
+                  <i class="bi bi-check2-circle"></i>
+                  <span>Confirmar Comando</span>
+                </button>
+                <button id="btn-voice-discard" type="button" class="btn-demo-cancel py-2 px-3" disabled>
+                  <i class="bi bi-x-lg"></i>
+                  <span>Descartar</span>
+                </button>
+              </div>
+            </div>
+            <pre id="voice-json-preview" class="voice-json-pre">{
+  "valido": false,
+  "codigo": null
+}</pre>
+          </div>
+
+          <!-- Opciones de modo local y pruebas de fallos (Prueba D) -->
+          <div class="cv-toggles-row">
+            <label class="cv-toggle-item" title="Evalúa propuestas de IA sin enviar POST a AWS">
+              <input type="checkbox" id="chk-voice-local-mode" checked />
+              <span>Modo Simulación Local</span>
+            </label>
+            <span class="small text-secondary">Atajo STOP directo: <kbd>Esc</kbd></span>
+            <div class="d-flex gap-1 ms-auto flex-wrap">
+              <button id="btn-voice-sim-429" type="button" class="btn-admin-action" title="Simular cuota gratuita agotada (HTTP 429)">Simular 429</button>
+              <button id="btn-voice-sim-bad-json" type="button" class="btn-admin-action" title="Probar rechazo de código inventado / duración excesiva">JSON Inválido</button>
+              <button id="btn-voice-sim-ws-drop" type="button" class="btn-admin-action" title="Simular caída WSS">Caída WSS</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- COLUMNA DERECHA: TRAZABILIDAD 3 ETAPAS + CATÁLOGO DE FRASES + CONSOLA -->
+      <div class="cv-right-stack">
+        <section class="glass-card cv-card-pipeline" aria-label="Trazabilidad de voz, HTTP y WSS">
+          <div class="cv-pipe-grid">
+            <div class="cv-pipe-cell">
+              <span class="cv-pipe-label"><i class="bi bi-mic me-1"></i>COMANDO CONFIRMADO</span>
+              <strong id="voice-pipe-requested" class="cv-pipe-val tone-neutral">En espera (DESARMADO)</strong>
+            </div>
+            <div class="cv-pipe-cell">
+              <span class="cv-pipe-label"><i class="bi bi-cloud-upload me-1"></i>ACEPTACIÓN HTTP REST</span>
+              <strong id="voice-pipe-http" class="cv-pipe-val tone-neutral">Sin envíos</strong>
+            </div>
+            <div class="cv-pipe-cell">
+              <span class="cv-pipe-label"><i class="bi bi-broadcast me-1"></i>ÚLTIMO EVENTO WSS</span>
+              <strong id="voice-pipe-wss" class="cv-pipe-val tone-neutral">Esperando evento...</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="glass-card cv-card-legend" aria-label="Frases naturales en español asociadas al catálogo real">
+          <div class="card-header-bar">
+            <div class="card-title-group">
+              <span class="header-icon-chip chip-emerald"><i class="bi bi-chat-quote-fill"></i></span>
+              <span>Frases en Español y Catálogo Real</span>
+            </div>
+            <a href="./tests/run-tests.html" target="_blank" rel="noopener noreferrer" class="btn-admin-action text-decoration-none">
+              <i class="bi bi-check2-circle"></i>
+              <span>Pruebas 5.1–5.3</span>
+            </a>
+          </div>
+          <div class="mon-table-wrapper cv-legend-wrap">
+            <table class="mon-table cv-legend-table">
+              <thead>
+                <tr>
+                  <th>Comando</th>
+                  <th>Código IA</th>
+                  <th>Ejemplos de Frases</th>
+                  <th class="text-center">ID</th>
+                </tr>
+              </thead>
+              <tbody id="voice-legend-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="glass-card cv-card-console" aria-label="Consola de voz IA con marca temporal">
+          <div class="card-header-bar">
+            <div class="card-title-group">
+              <span class="header-icon-chip"><i class="bi bi-terminal-fill"></i></span>
+              <span>Consola Voz IA en Tiempo Real</span>
+            </div>
+            <button id="btn-voice-clear-console" type="button" class="btn-admin-action">
+              <i class="bi bi-trash3"></i>
+              <span>Limpiar</span>
+            </button>
+          </div>
+          <div id="voice-console" class="cv-console" role="log" aria-live="polite"></div>
+        </section>
+      </div>
+    </section>
+
     <!-- CRÉDITOS OBLIGATORIOS AL PIE -->
     <footer class="app-footer">
       <span>Desarrollado por Jesús Sergio Quiroz Guzmán · 2026</span>
@@ -1353,6 +1570,6 @@
   </div>
 
   <!-- Lógica modular ES6 dentro de assets/js -->
-  <script type="module" src="./assets/js/app.js?v=7"></script>
+  <script type="module" src="./assets/js/app.js?v=8"></script>
 </body>
 </html>

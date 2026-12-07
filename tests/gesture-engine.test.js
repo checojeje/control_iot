@@ -3,9 +3,9 @@
  * @description Pruebas unitarias sintéticas de los módulos CV integrados en assets/js/.
  */
 
-import { evaluateBimanualGestures } from "../assets/js/gesture-engine.js?v=6";
-import { CommandController } from "../assets/js/command-controller.js?v=6";
-import { SYSTEM_STATES } from "../assets/js/vision-config.js?v=6";
+import { evaluateBimanualGestures } from "../assets/js/gesture-engine.js?v=8";
+import { CommandController } from "../assets/js/command-controller.js?v=8";
+import { SYSTEM_STATES } from "../assets/js/vision-config.js?v=8";
 
 export function buildSyntheticHand({
   tiltDeg = 0,

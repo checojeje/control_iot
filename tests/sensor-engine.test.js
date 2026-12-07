@@ -8,14 +8,14 @@
 import {
   normalizeAngle180,
   evaluateOrientationGesture,
-} from "../assets/js/orientation-engine.js?v=6";
+} from "../assets/js/orientation-engine.js?v=8";
 import {
   createShakeDetectorState,
   stepShakeDetector,
   projectToWorldVertical,
-} from "../assets/js/shake-engine.js?v=6";
-import { SensorCommandController } from "../assets/js/sensor-controller.js?v=6";
-import { SENSOR_SYSTEM_STATES } from "../assets/js/sensor-config.js?v=6";
+} from "../assets/js/shake-engine.js?v=8";
+import { SensorCommandController } from "../assets/js/sensor-controller.js?v=8";
+import { SENSOR_SYSTEM_STATES } from "../assets/js/sensor-config.js?v=8";
 
 export async function runAllSensorTests() {
   const results = [];

@@ -9,16 +9,16 @@ import {
   SENSOR_DEFAULTS,
   SENSOR_SYSTEM_STATES,
   SENSOR_GESTURE_CATALOG,
-} from "./sensor-config.js?v=6";
-import { SensorManager } from "./sensor-manager.js?v=7";
-import { evaluateOrientationGesture } from "./orientation-engine.js?v=6";
+} from "./sensor-config.js?v=8";
+import { SensorManager } from "./sensor-manager.js?v=8";
+import { evaluateOrientationGesture } from "./orientation-engine.js?v=8";
 import {
   createShakeDetectorState,
   stepShakeDetector,
   projectToWorldVertical,
-} from "./shake-engine.js?v=6";
-import { SensorCommandController } from "./sensor-controller.js?v=6";
-import { showErrorBanner, hideErrorBanner } from "./ui.js?v=6";
+} from "./shake-engine.js?v=8";
+import { SensorCommandController } from "./sensor-controller.js?v=8";
+import { showErrorBanner, hideErrorBanner } from "./ui.js?v=8";
 
 export class SensorViewManager {
   constructor({

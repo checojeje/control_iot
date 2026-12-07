@@ -4,7 +4,7 @@
  * arbitraje de un solo movimiento activo y parada prioritaria SIN dependencia de DOM.
  */
 
-import { SYSTEM_STATES } from "./vision-config.js?v=6";
+import { SYSTEM_STATES } from "./vision-config.js?v=8";
 
 export class CommandController {
   constructor({

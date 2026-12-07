@@ -5,7 +5,7 @@
  * suavizado exponencial, zona muerta (10° orugas / 15° cabina), histéresis y detección de conflictos.
  */
 
-import { SENSOR_DEFAULTS } from "./sensor-config.js?v=6";
+import { SENSOR_DEFAULTS } from "./sensor-config.js?v=8";
 
 /**
  * Normaliza cualquier diferencia angular al rango [-180, 180] manejando el cruce 359° ↔ 0°.

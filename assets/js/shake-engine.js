@@ -6,7 +6,7 @@
  * dentro de la ventana 100-300 ms y aplica bloqueo de 800 ms para no contar el frenado como otra orden.
  */
 
-import { SENSOR_DEFAULTS } from "./sensor-config.js?v=6";
+import { SENSOR_DEFAULTS } from "./sensor-config.js?v=8";
 
 const DEG2RAD = Math.PI / 180;
 
