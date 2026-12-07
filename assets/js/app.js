@@ -38,7 +38,7 @@ import { MonitoringManager } from "./monitoring.js?v=8";
 import { AdminManager } from "./admin.js?v=8";
 import { VisionManager } from "./vision.js?v=8";
 import { SensorViewManager } from "./sensors.js?v=8";
-import { VoiceViewManager } from "./voice.js?v=8";
+import { VoiceViewManager } from "./voice.js?v=9";
 
 const state = {
   activeView: "control",

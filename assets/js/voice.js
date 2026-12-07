@@ -127,11 +127,19 @@ export class VoiceViewManager {
     const res = await this.aiClient.checkHealth();
     if (res.ok && res.configuredAny) {
       this.aiAvailable = true;
-      const activeList = Object.entries(res.providers || {})
+      const providers = res.providers || {};
+      const activeKeys = Object.entries(providers)
         .filter(([, v]) => v?.configured)
-        .map(([k]) => k.toUpperCase())
-        .join("/");
+        .map(([k]) => k);
+      const activeList = activeKeys.map((k) => k.toUpperCase()).join("/");
       this.updateAiHealthBadge("online", `IA: ${activeList}`);
+
+      // Si el proveedor seleccionado en el dropdown no está configurado pero otro sí, cambiar automáticamente
+      const selectEl = document.getElementById("select-voice-provider");
+      if (selectEl && selectEl.value !== "local" && activeKeys.length > 0 && !providers[selectEl.value]?.configured) {
+        selectEl.value = activeKeys[0];
+        this.appendLog("IA", `Proveedor activo detectado en EC2: ${activeKeys[0].toUpperCase()} (seleccionado automáticamente).`, "info");
+      }
       return;
     }
     if (res.ok && !res.configuredAny) {

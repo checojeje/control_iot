@@ -218,8 +218,8 @@ class GroqVoiceProvider(BaseVoiceAIProvider):
             or "whisper-large-v3-turbo"
         )
         self.chat_model = (
-            os.environ.get("GROQ_CHAT_MODEL", "llama-3.3-70b-versatile").strip()
-            or "llama-3.3-70b-versatile"
+            os.environ.get("GROQ_CHAT_MODEL", "openai/gpt-oss-20b").strip()
+            or "openai/gpt-oss-20b"
         )
 
     def is_configured(self) -> bool:
