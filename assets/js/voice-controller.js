@@ -9,7 +9,7 @@
  */
 
 import { VOICE_SYSTEM_STATES } from "./voice-config.js?v=8";
-import { validateAIProposal } from "./voice-validator.js?v=8";
+import { validateAIProposal } from "./voice-validator.js?v=10";
 
 export class VoiceCommandController {
   constructor({

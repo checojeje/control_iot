@@ -12,8 +12,8 @@ import {
 } from "./voice-config.js?v=8";
 import { AudioManager } from "./audio-manager.js?v=8";
 import { VoiceAIClient } from "./ai-client.js?v=8";
-import { interpretLocallyForTesting } from "./voice-validator.js?v=8";
-import { VoiceCommandController } from "./voice-controller.js?v=8";
+import { interpretLocallyForTesting } from "./voice-validator.js?v=10";
+import { VoiceCommandController } from "./voice-controller.js?v=10";
 import { showErrorBanner, hideErrorBanner } from "./ui.js?v=8";
 
 export class VoiceViewManager {

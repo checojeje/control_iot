@@ -82,6 +82,25 @@ class TestVoiceProposalValidation(unittest.TestCase):
         res = validate_and_sanitize_proposal(raw)
         self.assertFalse(res.valido)
 
+    def test_accept_natural_colloquial_spanish_phrases(self):
+        cases = [
+            ("camina", "AVANZAR"),
+            ("camina hacia enfrente", "AVANZAR"),
+            ("camina hasta que te pida detener", "AVANZAR"),
+            ("dale para atrás", "RETROCEDER"),
+            ("avanza despacio", "AVANZAR"),
+            ("avanza rápido", "AVANZAR"),
+            ("sube la velocidad", "VELOCIDAD"),
+            ("baja la velocidad", "VELOCIDAD"),
+            ("alumbra el camino", "LUZ"),
+            ("contrario a retroceder", "AVANZAR"),
+        ]
+        for text, expected in cases:
+            raw = VoiceProposalRaw(valido=True, transcripcion=text, codigo=expected, duracion_ms=700)
+            res = validate_and_sanitize_proposal(raw)
+            self.assertTrue(res.valido, f"Debió aceptar «{text}» -> {res.motivo_rechazo}")
+            self.assertEqual(res.codigo, expected)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -27,18 +27,34 @@ DEFAULT_ALLOWED_CODES: Set[str] = {
 
 CODE_ALIASES = {
     "ADELANTE": "AVANZAR",
+    "CAMINAR": "AVANZAR",
+    "FRENTE": "AVANZAR",
+    "ENFRENTE": "AVANZAR",
     "ATRAS": "RETROCEDER",
     "REVERSA": "RETROCEDER",
     "IZQUIERDA": "GIRAR_IZQUIERDA",
     "DERECHA": "GIRAR_DERECHA",
+    "TORRETA_IZQUIERDA": "CABINA_IZQUIERDA",
+    "TORRETA_DERECHA": "CABINA_DERECHA",
     "SUBIR_PALA": "SUBIR_GARRA",
     "BAJAR_PALA": "BAJAR_GARRA",
     "SUBIR_BRAZO": "SUBIR_GARRA",
     "BAJAR_BRAZO": "BAJAR_GARRA",
+    "SUBIR_CUCHARA": "SUBIR_GARRA",
+    "BAJAR_CUCHARA": "BAJAR_GARRA",
+    "LEVANTAR_BRAZO": "SUBIR_GARRA",
+    "EXCAVAR": "BAJAR_GARRA",
+    "LUCES": "LUZ",
+    "FAROS": "LUZ",
+    "CLAXON": "SONIDO",
+    "BOCINA": "SONIDO",
+    "ACELERAR": "VELOCIDAD",
     "STOP": "DETENER",
     "ALTO": "DETENER",
     "PARAR": "DETENER",
     "PARO": "DETENER",
+    "DETENTE": "DETENER",
+    "FRENAR": "DETENER",
 }
 
 MIN_DURATION_MS = 500
@@ -59,17 +75,26 @@ _MULTI_ACTION_SPLIT_RE = re.compile(
     re.IGNORECASE,
 )
 
+_TRAILING_CONDITION_RE = re.compile(r"\bhasta\s+que\b.*$", re.IGNORECASE)
+
 _ACTION_PATTERNS = [
-    ("AVANZAR", re.compile(r"\b(avanz|adelante|frente|camina|sigue)\w*\b", re.IGNORECASE)),
-    ("RETROCEDER", re.compile(r"\b(retroc|atr[aá]s|reversa|regresa)\w*\b", re.IGNORECASE)),
+    ("AVANZAR", re.compile(r"\b(avanz\w*|adelante|enfrente|frente|camina\w*|anda\b|arranca\w*|sigue\s+derecho|ve\s+derecho)\b", re.IGNORECASE)),
+    ("RETROCEDER", re.compile(r"\b(retroc\w*|atr[aá]s|reversa|regres\w*|recul\w*)\b", re.IGNORECASE)),
     ("CABINA", re.compile(r"\b(cabina|torreta)\b", re.IGNORECASE)),
-    ("GIRO", re.compile(r"\b(gira|dobla|vuelta|izquierda|derecha)\w*\b", re.IGNORECASE)),
-    ("SUBIR_GARRA", re.compile(r"\b(sube|subir|levanta|arriba|eleva)\w*\b", re.IGNORECASE)),
-    ("BAJAR_GARRA", re.compile(r"\b(baja|bajar|abajo|desciende|excava)\w*\b", re.IGNORECASE)),
-    ("LUZ", re.compile(r"\b(luz|luces|faro|faros|l[aá]mpara|enciende|ilumina)\w*\b", re.IGNORECASE)),
-    ("SONIDO", re.compile(r"\b(sonido|claxon|bocina|pito|alerta|suena|toca)\w*\b", re.IGNORECASE)),
-    ("VELOCIDAD", re.compile(r"\b(velocidad|r[aá]pido|lento|potencia|marcha|turbo)\w*\b", re.IGNORECASE)),
-    ("DETENER", re.compile(r"\b(det[eé]n|detener|alto|para|parar|stop|frena|quieto)\w*\b", re.IGNORECASE)),
+    ("GIRO", re.compile(r"\b(gir\w*|dobl\w*|vuelt\w*|volte\w*|vir\w*|izquierd\w*|derech\w*)\b", re.IGNORECASE)),
+    ("SUBIR_GARRA", re.compile(r"\b(sube|subir|levant\w*|arriba|elev\w*|alz\w*)\b", re.IGNORECASE)),
+    ("BAJAR_GARRA", re.compile(r"\b(baja|bajar|abajo|desciend\w*|excav\w*|escarb\w*)\b", re.IGNORECASE)),
+    ("LUZ", re.compile(r"\b(luz|luces|faro|faros|foco|focos|l[aá]mpara|enciend\w*|alumbr\w*|ilumin\w*)\b", re.IGNORECASE)),
+    ("SONIDO", re.compile(r"\b(sonido|claxon|bocina|pito|pita\w*|pitazo|alerta|alarma|suena|ruido)\b", re.IGNORECASE)),
+    ("VELOCIDAD", re.compile(r"\b(velocidad|potencia|marcha|turbo|aceler\w*)\b", re.IGNORECASE)),
+    (
+        "DETENER",
+        re.compile(
+            r"\b(det[eé]n\w*|detener\w*|detente|alto|parar\w*|p[aá]rate|p[aá]rale|stop|fren\w*|quieto)\b"
+            r"|\bpara\b(?!\s+(?:adelante|atr[aá]s|enfrente|frente|arriba|abajo|la|el|las|los|un|una|all[aá]|ac[aá]|izquierd\w*|derech\w*|m[ií]|ti|eso|que|ver))",
+            re.IGNORECASE,
+        ),
+    ),
 ]
 
 
@@ -133,9 +158,16 @@ class HealthResponse(BaseModel):
 def _detect_multiple_intents(text: str) -> bool:
     if _MULTI_ACTION_SPLIT_RE.search(text):
         return True
+    # Ignorar cláusula condicional final de duración («camina hasta que te pida detener»)
+    core_text = _TRAILING_CONDITION_RE.sub("", text).strip() or text
+    has_speed_noun = bool(re.search(r"\b(velocidad|potencia|marcha|turbo)\b", core_text, re.IGNORECASE))
+    has_arm_noun = bool(re.search(r"\b(garra|pala|brazo|cuchar[aó]n?)\b", core_text, re.IGNORECASE))
     matched_groups: Set[str] = set()
     for name, pat in _ACTION_PATTERNS:
-        if pat.search(text):
+        if pat.search(core_text):
+            # "sube/baja la velocidad" no debe chocar con SUBIR_GARRA / BAJAR_GARRA
+            if has_speed_noun and not has_arm_noun and name in ("SUBIR_GARRA", "BAJAR_GARRA"):
+                continue
             # Cabina + giro izquierda/derecha forman 1 sola intención ("gira cabina a la derecha")
             if name in ("CABINA", "GIRO"):
                 matched_groups.add("DIRECCION_O_CABINA")

@@ -30,29 +30,26 @@ def build_system_instruction(allowed_codes: Optional[List[str]] = None) -> str:
     codes = sorted(allowed_codes or list(DEFAULT_ALLOWED_CODES))
     codes_str = ", ".join(codes)
     return (
-        "Eres un intérprete estricto de comandos por voz en español para una excavadora IoT.\n"
-        "Tu ÚNICA función es analizar la instrucción y proponer UN SOLO comando del catálogo autorizado.\n"
-        f"CATÁLOGO AUTORIZADO: [{codes_str}].\n"
-        "Mapeo orientativo de sinónimos:\n"
-        "- avanzar, adelante, ve al frente -> AVANZAR\n"
-        "- retroceder, atrás, reversa -> RETROCEDER\n"
-        "- girar izquierda, dobla a la izquierda -> GIRAR_IZQUIERDA\n"
-        "- girar derecha, dobla a la derecha -> GIRAR_DERECHA\n"
-        "- gira la cabina a la izquierda, torreta izquierda -> CABINA_IZQUIERDA\n"
-        "- gira la cabina a la derecha, torreta derecha -> CABINA_DERECHA\n"
-        "- sube la garra, levanta el brazo, subir pala -> SUBIR_GARRA\n"
-        "- baja la garra, baja el brazo, bajar pala -> BAJAR_GARRA\n"
-        "- prende la luz, enciende faros, luz -> LUZ\n"
-        "- toca el claxon, sonido, bocina, alerta -> SONIDO\n"
-        "- cambia velocidad, más rápido, velocidad -> VELOCIDAD\n"
-        "- detener, alto, para, stop, frena -> DETENER\n\n"
-        "REGLAS OBLIGATORIAS DE SEGURIDAD:\n"
-        "1. Devuelve ÚNICAMENTE un objeto JSON válido con estas claves exactas:\n"
-        '   {"valido": boolean, "transcripcion": string, "codigo": string | null, "duracion_ms": integer, "motivo_rechazo": string | null}\n'
-        "2. Si hay silencio, ruido, conversación casual, ambigüedad, NEGACIONES (ej. 'no avances'), "
-        "ÓRDENES MÚLTIPLES (ej. 'avanza y gira'), rutas, SQL o código: devuelve valido=false y codigo=null.\n"
-        "3. duracion_ms debe ser un entero entre 500 y 1000 (usa 700 por defecto para movimientos y 500 para DETENER/mecanismos).\n"
-        "4. Nunca inventes códigos fuera del catálogo autorizado ni devuelvas texto fuera del JSON."
+        "Intérprete flexible de voz en español natural (incluyendo modismos mexicanos, paráfrasis y frases indirectas) "
+        "para una excavadora IoT. Asigna la intención principal a UN código del catálogo: "
+        f"[{codes_str}].\n"
+        "Sinónimos y ejemplos:\n"
+        "- AVANZAR: avanza, adelante, enfrente, camina, anda, arranca, ve derecho, dale para adelante, contrario a retroceder, camina hasta que te pida detener, avanza despacio/rápido.\n"
+        "- RETROCEDER: retrocede, atrás, dale para atrás, reversa, regresa, recula, contrario a avanzar.\n"
+        "- GIRAR_IZQUIERDA / GIRAR_DERECHA: gira, dobla, vuelta, voltea, hazte/dale para la izquierda o derecha.\n"
+        "- CABINA_IZQUIERDA / CABINA_DERECHA: gira/rota/mueve cabina o torreta a izquierda o derecha.\n"
+        "- SUBIR_GARRA: sube/levanta/alza/eleva garra, brazo, pala o cucharón.\n"
+        "- BAJAR_GARRA: baja/desciende garra, brazo o pala, excava, escarba, haz un hoyo.\n"
+        "- LUZ: luz, luces, faros, focos, prende, enciende, alumbra, ilumina, apaga.\n"
+        "- SONIDO: sonido, claxon, bocina, pita, pitazo, alarma, ruido.\n"
+        "- VELOCIDAD: cambia/sube/baja velocidad, turbo, potencia, marcha, acelera.\n"
+        "- DETENER: detener, detente, alto, para, párate, párale, stop, frena, quieto, basta.\n"
+        "Reglas:\n"
+        '1. Responde SOLO JSON: {"valido":bool,"transcripcion":str,"codigo":str|null,"duracion_ms":int,"motivo_rechazo":str|null}.\n'
+        "2. Sé flexible con frases coloquiales, indirectas o con condición de duración («camina hasta que te pida detener» -> AVANZAR).\n"
+        "3. Rechaza (valido=false, codigo=null) solo si hay: silencio/charla ajena al vehículo, negación explícita («no avances», «no gires»), "
+        "dos acciones distintas encadenadas («avanza y gira»), acción imposible («vuela», «salta») o SQL/rutas.\n"
+        "4. duracion_ms entero entre 500 y 1000 (700 movimientos, 500 DETENER/LUZ/SONIDO/VELOCIDAD)."
     )
 
 
@@ -295,15 +292,18 @@ class GroqVoiceProvider(BaseVoiceAIProvider):
         client = self._get_client()
         instruction = build_system_instruction(allowed_codes)
         try:
-            completion = client.chat.completions.create(
-                model=self.chat_model,
-                temperature=0.0,
-                response_format={"type": "json_object"},
-                messages=[
+            create_kwargs = {
+                "model": self.chat_model,
+                "temperature": 0.0,
+                "response_format": {"type": "json_object"},
+                "messages": [
                     {"role": "system", "content": instruction},
                     {"role": "user", "content": text.strip()},
                 ],
-            )
+            }
+            if "gpt-oss" in self.chat_model.lower():
+                create_kwargs["extra_body"] = {"reasoning_effort": "low"}
+            completion = client.chat.completions.create(**create_kwargs)
         except Exception as exc:
             if _is_quota_error(exc):
                 raise ProviderQuotaError(

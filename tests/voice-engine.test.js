@@ -8,8 +8,8 @@
 import {
   validateAIProposal,
   interpretLocallyForTesting,
-} from "../assets/js/voice-validator.js?v=8";
-import { VoiceCommandController } from "../assets/js/voice-controller.js?v=8";
+} from "../assets/js/voice-validator.js?v=10";
+import { VoiceCommandController } from "../assets/js/voice-controller.js?v=10";
 import { VOICE_SYSTEM_STATES } from "../assets/js/voice-config.js?v=8";
 
 export async function runAllVoiceTests() {
@@ -148,6 +148,31 @@ export async function runAllVoiceTests() {
       sent[sent.length - 1].sym === "DETENER" &&
       ctrl.systemState === VOICE_SYSTEM_STATES.DESARMADO,
     `antesConfirm=${sentBeforeConfirm}, enviados=${sent.map((s) => s.sym).join("→")}`
+  );
+
+  // 10. Frases naturales coloquiales («camina hasta que te pida detener», «dale para atrás», «sube la velocidad»)
+  const nat1 = validateAIProposal({
+    valido: true,
+    transcripcion: "camina hasta que te pida detener",
+    codigo: "AVANZAR",
+    duracion_ms: 700,
+  });
+  const nat2 = validateAIProposal({
+    valido: true,
+    transcripcion: "dale para atrás",
+    codigo: "RETROCEDER",
+    duracion_ms: 700,
+  });
+  const nat3 = validateAIProposal({
+    valido: true,
+    transcripcion: "sube la velocidad",
+    codigo: "VELOCIDAD",
+    duracion_ms: 500,
+  });
+  check(
+    "[5.3] Lenguaje natural coloquial («camina hasta detener», «dale para atrás», «sube la velocidad»)",
+    nat1.valido && nat1.codigo === "AVANZAR" && nat2.valido && nat2.codigo === "RETROCEDER" && nat3.valido && nat3.codigo === "VELOCIDAD",
+    `nat1=${nat1.codigo}, nat2=${nat2.codigo}, nat3=${nat3.codigo}`
   );
 
   return results;

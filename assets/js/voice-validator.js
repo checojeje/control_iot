@@ -24,18 +24,34 @@ export const DEFAULT_ALLOWED_SYMBOLS = Object.freeze([
 
 const CODE_ALIASES = {
   ADELANTE: "AVANZAR",
+  CAMINAR: "AVANZAR",
+  FRENTE: "AVANZAR",
+  ENFRENTE: "AVANZAR",
   ATRAS: "RETROCEDER",
   REVERSA: "RETROCEDER",
   IZQUIERDA: "GIRAR_IZQUIERDA",
   DERECHA: "GIRAR_DERECHA",
+  TORRETA_IZQUIERDA: "CABINA_IZQUIERDA",
+  TORRETA_DERECHA: "CABINA_DERECHA",
   SUBIR_PALA: "SUBIR_GARRA",
   BAJAR_PALA: "BAJAR_GARRA",
   SUBIR_BRAZO: "SUBIR_GARRA",
   BAJAR_BRAZO: "BAJAR_GARRA",
+  SUBIR_CUCHARA: "SUBIR_GARRA",
+  BAJAR_CUCHARA: "BAJAR_GARRA",
+  LEVANTAR_BRAZO: "SUBIR_GARRA",
+  EXCAVAR: "BAJAR_GARRA",
+  LUCES: "LUZ",
+  FAROS: "LUZ",
+  CLAXON: "SONIDO",
+  BOCINA: "SONIDO",
+  ACELERAR: "VELOCIDAD",
   STOP: "DETENER",
   ALTO: "DETENER",
   PARAR: "DETENER",
   PARO: "DETENER",
+  DETENTE: "DETENER",
+  FRENAR: "DETENER",
 };
 
 const FORBIDDEN_PATTERN =
@@ -46,6 +62,8 @@ const NEGATION_PATTERN =
 
 const MULTI_CONNECTOR_PATTERN =
   /\b(y luego|despu[eé]s|y despu[eé]s|adem[aá]s|luego|y tambi[eé]n|mientras)\b/i;
+
+const TRAILING_CONDITION_PATTERN = /\bhasta\s+que\b.*$/i;
 
 const INTENT_RULES = [
   {
@@ -63,70 +81,78 @@ const INTENT_RULES = [
   {
     group: "GIRAR_IZQUIERDA",
     symbol: "GIRAR_IZQUIERDA",
-    re: /\b(gir|dobl|vuelt|volte)\w*\b.*\b(izquierd|izq)\w*\b|\ba la izquierda\b/i,
+    re: /\b(gir|dobl|vuelt|volte|vir)\w*\b.*\b(izquierd|izq)\w*\b|\b(a|para|hacia)\s+la\s+izquierda\b|\bizquierda\b/i,
     duration: 700,
   },
   {
     group: "GIRAR_DERECHA",
     symbol: "GIRAR_DERECHA",
-    re: /\b(gir|dobl|vuelt|volte)\w*\b.*\b(derech|der)\w*\b|\ba la derecha\b/i,
+    re: /\b(gir|dobl|vuelt|volte|vir)\w*\b.*\b(derech|der)\w*\b|\b(a|para|hacia)\s+la\s+derecha\b|\bderecha\b/i,
     duration: 700,
   },
   {
     group: "AVANZAR",
     symbol: "AVANZAR",
-    re: /\b(avanz|adelante|al frente|hacia adelante|camina|sigue)\w*\b/i,
-    duration: 800,
+    re: /\b(avanz\w*|adelante|enfrente|al frente|hacia adelante|camina\w*|anda\b|arranca\w*|sigue\s+derecho|ve\s+derecho)\b/i,
+    duration: 700,
   },
   {
     group: "RETROCEDER",
     symbol: "RETROCEDER",
-    re: /\b(retroc|atr[aá]s|reversa|regresa)\w*\b/i,
-    duration: 800,
+    re: /\b(retroc\w*|atr[aá]s|reversa|regres\w*|recul\w*)\b/i,
+    duration: 700,
   },
   {
     group: "SUBIR_GARRA",
     symbol: "SUBIR_GARRA",
-    re: /\b(sube|subir|levanta|eleva|arriba)\w*\b.*(\bgarra\b|\bpala\b|\bbrazo\b)?|\b(garra|pala|brazo)\b.*\b(arriba|sube)\b/i,
+    re: /\b(sube|subir|levant\w*|elev\w*|alz\w*|arriba)\b.*(\bgarra\b|\bpala\b|\bbrazo\b|\bcuchar[aó]n?\b)?|\b(garra|pala|brazo|cuchar[aó]n?)\b.*\b(arriba|sube)\b/i,
     duration: 600,
   },
   {
     group: "BAJAR_GARRA",
     symbol: "BAJAR_GARRA",
-    re: /\b(baja|bajar|desciende|excava|abajo)\w*\b.*(\bgarra\b|\bpala\b|\bbrazo\b)?|\b(garra|pala|brazo)\b.*\b(abajo|baja)\b/i,
+    re: /\b(baja|bajar|desciend\w*|excav\w*|escarb\w*|abajo)\b.*(\bgarra\b|\bpala\b|\bbrazo\b|\bcuchar[aó]n?\b)?|\b(garra|pala|brazo|cuchar[aó]n?)\b.*\b(abajo|baja)\b/i,
     duration: 600,
   },
   {
     group: "LUZ",
     symbol: "LUZ",
-    re: /\b(luz|luces|faro|faros|l[aá]mpara|ilumina)\w*\b/i,
+    re: /\b(luz|luces|faro|faros|foco|focos|l[aá]mpara|alumbr\w*|ilumin\w*)\b/i,
     duration: 500,
   },
   {
     group: "SONIDO",
     symbol: "SONIDO",
-    re: /\b(sonido|claxon|bocina|pito|pita|alerta|suena)\w*\b/i,
+    re: /\b(sonido|claxon|bocina|pito|pita\w*|pitazo|alerta|alarma|suena|ruido)\b/i,
     duration: 500,
   },
   {
     group: "VELOCIDAD",
     symbol: "VELOCIDAD",
-    re: /\b(velocidad|r[aá]pido|potencia|marcha|turbo)\w*\b/i,
+    re: /\b(velocidad|potencia|marcha|turbo|aceler\w*)\b/i,
     duration: 500,
   },
   {
     group: "DETENER",
     symbol: "DETENER",
-    re: /\b(det[eé]n|detener|detente|alto|para|parar|stop|frena|quieto)\w*\b/i,
+    re: /\b(det[eé]n\w*|detener\w*|detente|alto|parar\w*|p[aá]rate|p[aá]rale|stop|fren\w*|quieto)\b|\bpara\b(?!\s+(?:adelante|atr[aá]s|enfrente|frente|arriba|abajo|la|el|las|los|un|una|all[aá]|ac[aá]|izquierd\w*|derech\w*|m[ií]|ti|eso|que|ver))/i,
     duration: 500,
   },
 ];
 
 function detectDistinctIntents(text) {
+  // Ignorar cláusula condicional final de duración («camina hasta que te pida detener»)
+  const coreText = String(text || "").replace(TRAILING_CONDITION_PATTERN, "").trim() || String(text || "");
   const matched = new Set();
-  const hasCabin = /\b(cabina|torreta)\b/i.test(text);
+  const hasCabin = /\b(cabina|torreta)\b/i.test(coreText);
+  const hasSpeedNoun = /\b(velocidad|potencia|marcha|turbo)\b/i.test(coreText);
+  const hasArmNoun = /\b(garra|pala|brazo|cuchar[aó]n?)\b/i.test(coreText);
   for (const rule of INTENT_RULES) {
-    if (rule.re.test(text)) {
+    if (rule.re.test(coreText)) {
+      // "sube/baja la velocidad" no debe chocar con SUBIR_GARRA / BAJAR_GARRA
+      if (hasSpeedNoun && !hasArmNoun && (rule.symbol === "SUBIR_GARRA" || rule.symbol === "BAJAR_GARRA")) {
+        continue;
+      }
       // Evitar doble conteo de GIRAR_IZQUIERDA cuando la frase habla de CABINA_IZQUIERDA
       if (hasCabin && (rule.symbol === "GIRAR_IZQUIERDA" || rule.symbol === "GIRAR_DERECHA")) {
         continue;
