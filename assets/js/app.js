@@ -39,7 +39,7 @@ import { AdminManager } from "./admin.js?v=8";
 import { VisionManager } from "./vision.js?v=8";
 import { SensorViewManager } from "./sensors.js?v=8";
 import { VoiceViewManager } from "./voice.js?v=10";
-import { DigitalTwinManager } from "./twin.js?v=11";
+import { DigitalTwinManager } from "./twin.js?v=12";
 
 let activateMainViewGlobal = null;
 

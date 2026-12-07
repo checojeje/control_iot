@@ -941,19 +941,19 @@ export function buildExcavatorTwinModel() {
   boomPivot.add(boomBasePin);
 
   // Logotipos rojos "TRUCK" a ambos lados del segmento superior del brazo principal
-  const truckPlaneGeo = new THREE.PlaneGeometry(0.025, 0.0068);
+  const truckPlaneGeo = new THREE.PlaneGeometry(0.025, 0.0066);
   const truckLeft = new THREE.Mesh(truckPlaneGeo, materials.truckDecal);
-  truckLeft.position.set(boomWidth * 0.5 + 0.0009, 0.0445, 0.037);
+  truckLeft.position.set(boomWidth * 0.5 + 0.0009, 0.0442, 0.0375);
   truckLeft.rotation.order = "YXZ";
   truckLeft.rotation.y = Math.PI / 2;
-  truckLeft.rotation.z = -0.32;
+  truckLeft.rotation.z = -0.22;
   boomPivot.add(truckLeft);
 
   const truckRight = new THREE.Mesh(truckPlaneGeo, materials.truckDecal);
-  truckRight.position.set(-(boomWidth * 0.5 + 0.0009), 0.0445, 0.037);
+  truckRight.position.set(-(boomWidth * 0.5 + 0.0009), 0.0442, 0.0375);
   truckRight.rotation.order = "YXZ";
   truckRight.rotation.y = -Math.PI / 2;
-  truckRight.rotation.z = 0.32;
+  truckRight.rotation.z = 0.22;
   boomPivot.add(truckRight);
 
   // Detalle distintivo real del lado izquierdo del brazo: bloque negro rectangular + pivote naranja
@@ -1121,13 +1121,13 @@ export function buildExcavatorTwinModel() {
   bucketPivot.add(rightCheek);
 
   // 5 dientes metálicos afilados en el labio de corte apuntando hacia -Z (idénticos al modelo 970 TOP real)
-  const toothGeo = new THREE.ConeGeometry(0.0014, 0.0068, 4);
+  const toothGeo = new THREE.ConeGeometry(0.0016, 0.0078, 4);
   toothGeo.rotateX(-Math.PI / 2);
   for (let i = 0; i < 5; i++) {
-    const tx = -0.0072 + i * 0.0036;
+    const tx = -0.0074 + i * 0.0037;
     const tooth = new THREE.Mesh(toothGeo, materials.bucketAlloy);
-    tooth.position.set(tx, -0.0158, -0.0178);
-    tooth.rotation.x = 0.34;
+    tooth.position.set(tx, -0.0156, -0.0192);
+    tooth.rotation.x = 0.38;
     tooth.castShadow = true;
     bucketPivot.add(tooth);
   }

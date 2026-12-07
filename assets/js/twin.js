@@ -19,7 +19,7 @@ import {
   TWIN_CAMERA_PRESETS,
   TWIN_VEHICLE_SPEC,
 } from "./twin-config.js?v=11";
-import { buildExcavatorTwinModel, createWorkshopFloorTexture } from "./twin-model.js?v=11";
+import { buildExcavatorTwinModel, createWorkshopFloorTexture } from "./twin-model.js?v=12";
 import { TwinMotionEngine } from "./twin-motion.js?v=11";
 import { TwinSyncController } from "./twin-sync.js?v=11";
 import { showErrorBanner, hideErrorBanner } from "./ui.js?v=11";
