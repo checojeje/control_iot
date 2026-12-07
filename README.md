@@ -140,8 +140,23 @@ erDiagram
         ├── audio-manager.js    # Captura getUserMedia/MediaRecorder + waveform Canvas + liberación estricta
         ├── ai-client.js        # Cliente Fetch FormData hacia /voice/interpret y /voice/health (latencia y 429)
         ├── voice-validator.js  # Validador puro de JSON IA e intérprete local de pruebas (negación/múltiples/SQL)
-        └── voice-controller.js # Máquina de estados determinista (confirmación explícita y STOP directo sin IA)
+        ├── voice-controller.js # Máquina de estados determinista (confirmación explícita y STOP directo sin IA)
+        ├── twin-config.js      # Práctica 5.4: medidas 1:64 «970 TOP», límites angulares, nodos estables y catálogo
+        ├── twin-model.js       # Modelo 3D PBR articulado Three.js (orugas, cabina FOPS, pistones telescópicos, 5 dientes)
+        ├── twin-motion.js      # Motor cinemático puro (diferencial v=(vR+vL)/2, ω=(vR-vL)/L, topes y duración acotada)
+        ├── twin-sync.js        # Sincronización DEMO/REAL (WSS-only en REAL, deduplicación, latencia y sin replay)
+        └── twin.js             # Visor Three.js 360°, 6 vistas, FPS, pantalla completa, inspección articular y Prueba D
+├── docs/
+│   └── GEMELO_DIGITAL_MEDIDAS_Y_CONTRATOS.md  # Tabla dimensional 1:64 vs. 3D, jerarquía y contratos de las 21 APIs
+└── tests/
+    ├── run-tests.html          # Suite ejecutable en navegador (Prácticas 5.1 + 5.2 + 5.3 + 5.4)
+    └── twin-engine.test.js     # Pruebas unitarias sintéticas de cinemática diferencial, límites y eventos WSS
 ```
+
+### Práctica 5.4 — Gemelo Digital 3D (`GEMELO 3D`)
+- **Réplica articulada 1:64 («970 TOP · TRUCK», Modelo 555-104):** construida en Three.js PBR a escala métrica real (`170 × 45 × 80 mm`) con chasis, orugas continuas con 26 tacos móviles, protector lateral con 4 huecos, corona giratoria de 330° (`±165°`), cabina blanca con jaula protectora FOPS y baliza LED ámbar funcional, brazo cuello de ganso naranja con rotulación `970 TOP` / `TRUCK`, 4 pistones telescópicos sincronizados dinámicamente y cucharón metálico de 5 dientes. Ver [GEMELO_DIGITAL_MEDIDAS_Y_CONTRATOS.md](./docs/GEMELO_DIGITAL_MEDIDAS_Y_CONTRATOS.md).
+- **Integración multimodal y seguridad:** centraliza Joystick (4.1), Visión CV (5.1), Sensores (5.2) y Voz IA (5.3) con selección exclusiva y `STOP` al cambiar. Arranca en **DEMO local** sin tráfico hacia AWS; el modo **REAL** exige autorización explícita, conectividad API/WSS y actualiza el modelo únicamente con eventos **WSS** válidos (nunca por clic ni HTTP 200 solo), filtrando vehículo, duplicados, eventos obsoletos y códigos desconocidos, y marcando **pose desconocida sin replay** tras reconexión.
+- **Pruebas unitarias sintéticas (5.1–5.4):** abrir `./tests/run-tests.html` en navegador (sin cámara, teléfono, micrófono, hardware físico ni cuota de IA).
 
 ---
 

@@ -3,9 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="Plataforma Comercial Multiusuario IoT: Control, Monitoreo, Administración, Visión CV, Sensores y Voz IA" />
+  <meta name="description" content="Plataforma Comercial Multiusuario IoT: Control, Monitoreo, Administración, Visión CV, Sensores, Voz IA y Gemelo Digital 3D" />
   <meta name="theme-color" content="#060a12" />
-  <title>Plataforma Comercial IoT · Control, Monitoreo, Admin, Visión CV, Sensores y Voz IA</title>
+  <title>Plataforma Comercial IoT · Control, Monitoreo, Admin, Visión CV, Sensores, Voz IA y Gemelo 3D</title>
+
+  <!-- Import Map oficial de Three.js (ES Modules sin bundler, compatible con GitHub Pages HTTPS) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
 
   <!-- Favicon relativo compatible con GitHub Pages -->
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
@@ -21,7 +31,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
 
   <!-- Estilos personalizados dentro de assets/css -->
-  <link rel="stylesheet" href="./assets/css/style.css?v=8" />
+  <link rel="stylesheet" href="./assets/css/style.css?v=11" />
 </head>
 <body>
   <div class="app-viewport">
@@ -116,6 +126,19 @@
         >
           <i class="bi bi-mic-fill"></i>
           <span>VOZ IA</span>
+        </button>
+
+        <button
+          id="tab-btn-twin"
+          type="button"
+          class="view-tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="view-twin"
+          data-target-view="twin"
+        >
+          <i class="bi bi-box-fill"></i>
+          <span>GEMELO 3D</span>
         </button>
       </nav>
 
@@ -1563,6 +1586,220 @@
       </div>
     </section>
 
+    <!-- ======================================================================
+         VISTA 7: GEMELO DIGITAL 3D ARTICULADO · THREE.JS + WSS (PRÁCTICA 5.4)
+         ====================================================================== -->
+    <section
+      id="view-twin"
+      class="twin-grid d-none"
+      role="tabpanel"
+      aria-labelledby="tab-btn-twin"
+    >
+      <!-- COLUMNA CENTRAL/IZQUIERDA: VISOR 3D THREE.JS (ELEMENTO PROTAGONISTA) -->
+      <article id="twin-viewport-card" class="glass-card card-twin-stage" aria-label="Visor 3D interactivo del Gemelo Digital">
+        <div class="card-header-bar">
+          <div class="card-title-group">
+            <span class="header-icon-chip chip-amber"><i class="bi bi-box-fill"></i></span>
+            <span>Gemelo Digital 3D · Excavadora 1:64 «970 TOP · TRUCK»</span>
+          </div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span id="twin-pose-badge" class="status-badge online">Pose Estimada (DEMO Local)</span>
+            <span id="twin-mode-badge" class="cv-state-pill state-propuesta">DEMO · LOCAL</span>
+          </div>
+        </div>
+
+        <div class="twin-stage-body">
+          <!-- Barra superior: Modo DEMO / REAL + Autorización + STOP Prioritario -->
+          <div class="twin-mode-bar">
+            <div class="twin-mode-switch" role="group" aria-label="Modo de operación del gemelo digital">
+              <button id="btn-twin-mode-demo" type="button" class="twin-mode-btn active">
+                <i class="bi bi-cpu"></i>
+                <span>DEMO (Local)</span>
+              </button>
+              <button id="btn-twin-mode-real" type="button" class="twin-mode-btn">
+                <i class="bi bi-broadcast"></i>
+                <span>REAL (WSS)</span>
+              </button>
+            </div>
+
+            <button id="btn-twin-arm-real" type="button" class="btn-cv btn-cv-arm twin-arm-btn" disabled>
+              <i class="bi bi-broadcast-pin"></i>
+              <span>Autorizar Envío REAL</span>
+            </button>
+
+            <button id="btn-twin-stop" type="button" class="btn-cv btn-cv-stop twin-stop-btn" title="Paro prioritario inmediato (Escape)">
+              <i class="bi bi-octagon-fill"></i>
+              <span>DETENER</span>
+            </button>
+          </div>
+
+          <!-- Visor Three.js interactivo 360° con Overlay de carga y telemetría FPS/Latencia -->
+          <div class="twin-viewport-wrap">
+            <div id="twin-canvas-host" class="twin-canvas-host" aria-label="Escena tridimensional Three.js de la excavadora"></div>
+
+            <div id="twin-loading-overlay" class="twin-loading-overlay">
+              <div class="spinner-border spinner-border-sm text-info" role="status"></div>
+              <span>Cargando escena WebGL PBR...</span>
+            </div>
+
+            <div class="twin-hud-top-left">
+              <span class="twin-hud-chip">FPS: <strong id="twin-fps-val">-- FPS</strong></span>
+              <span class="twin-hud-chip">Latencia WSS→3D: <strong id="twin-latency-val">-- ms</strong></span>
+              <span class="twin-hud-chip"><strong id="twin-vehicle-val">Vehículo #1</strong></span>
+            </div>
+
+            <div class="twin-hud-bottom-left">
+              <span class="twin-hud-chip">Chasis: <strong id="twin-val-pos">0.0, 0.0 cm</strong> · Rumbo <strong id="twin-val-heading">0°</strong></span>
+              <span class="twin-hud-chip">v: <strong id="twin-val-vel">0.0 cm/s</strong> · <strong id="twin-val-gear">Normal (1.0×)</strong> · <strong id="twin-val-light">Baliza ON</strong></span>
+            </div>
+          </div>
+
+          <!-- Barra de 6 vistas equivalentes (Prueba A) + Reset Visual + Pantalla Completa -->
+          <div class="twin-cam-bar">
+            <span class="cv-tele-label mb-0 me-1"><i class="bi bi-camera-video me-1"></i>6 VISTAS:</span>
+            <button type="button" class="btn-admin-action twin-cam-btn active" data-cam="iso45">45° Iso</button>
+            <button type="button" class="btn-admin-action twin-cam-btn" data-cam="front">Frente</button>
+            <button type="button" class="btn-admin-action twin-cam-btn" data-cam="back">Atrás</button>
+            <button type="button" class="btn-admin-action twin-cam-btn" data-cam="left">Lat. Izq.</button>
+            <button type="button" class="btn-admin-action twin-cam-btn" data-cam="right">Lat. Der.</button>
+            <button type="button" class="btn-admin-action twin-cam-btn" data-cam="top">Superior</button>
+            <button id="btn-twin-reset-view" type="button" class="btn-admin-action ms-auto" title="Restablece solo cámara y pose virtual (no envía reset físico)">
+              <i class="bi bi-arrow-counterclockwise"></i>
+              <span>Reset Visual</span>
+            </button>
+            <button id="btn-twin-fullscreen" type="button" class="btn-admin-action" title="Alternar pantalla completa">
+              <i class="bi bi-arrows-fullscreen"></i>
+            </button>
+          </div>
+
+          <!-- Telemetría de ángulos de las 4 articulaciones + sliders de inspección mecánica (DEMO) -->
+          <div id="twin-demo-joints-panel" class="twin-joints-box">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+              <span class="cv-tele-label mb-0"><i class="bi bi-sliders me-1 text-warning"></i>INSPECCIÓN ARTICULAR Y ORUGAS (SOLO DEMO · LÍMITES SEGUROS)</span>
+              <div class="d-flex gap-1">
+                <button id="btn-twin-test-track-l" type="button" class="btn-admin-action">Oruga Izq.</button>
+                <button id="btn-twin-test-track-r" type="button" class="btn-admin-action">Oruga Der.</button>
+              </div>
+            </div>
+            <div class="twin-joint-sliders">
+              <label class="cv-slider-item">
+                <span>Torreta Y <strong id="twin-val-turret">0°</strong></span>
+                <input type="range" id="rng-twin-turret" min="-165" max="165" step="1" value="0" />
+              </label>
+              <label class="cv-slider-item">
+                <span>Brazo Princ. <strong id="twin-val-boom">9°</strong></span>
+                <input type="range" id="rng-twin-boom" min="-25" max="32" step="1" value="9" />
+              </label>
+              <label class="cv-slider-item">
+                <span>Secundario <strong id="twin-val-stick">-18°</strong></span>
+                <input type="range" id="rng-twin-stick" min="-60" max="31" step="1" value="-18" />
+              </label>
+              <label class="cv-slider-item">
+                <span>Cucharón <strong id="twin-val-bucket">-14°</strong></span>
+                <input type="range" id="rng-twin-bucket" min="-67" max="44" step="1" value="-14" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- COLUMNA DERECHA: TRAZABILIDAD + CONTROL 12 COMANDOS + 4 FUENTES + TABLA DIMENSIONAL + CONSOLA -->
+      <div class="sen-right-stack twin-right-stack">
+        <!-- Trazabilidad de 3 etapas: Solicitado / HTTP REST / WSS Reportado -->
+        <section class="glass-card cv-card-pipeline" aria-label="Trazabilidad REST y WSS del gemelo digital">
+          <div class="cv-pipe-grid">
+            <div class="cv-pipe-cell">
+              <span class="cv-pipe-label"><i class="bi bi-send me-1"></i>SOLICITADO (<span id="twin-source-val">GEMELO_DEMO</span>)</span>
+              <strong id="twin-pipe-requested" class="cv-pipe-val tone-neutral">En espera (DEMO)</strong>
+            </div>
+            <div class="cv-pipe-cell">
+              <span class="cv-pipe-label"><i class="bi bi-cloud-upload me-1"></i>ACEPTACIÓN HTTP REST</span>
+              <strong id="twin-pipe-http" class="cv-pipe-val tone-neutral">Sin peticiones (DEMO)</strong>
+            </div>
+            <div class="cv-pipe-cell">
+              <span class="cv-pipe-label"><i class="bi bi-broadcast me-1"></i>WSS · <span id="twin-semantics-val">SIMULACION_LOCAL</span></span>
+              <strong id="twin-pipe-wss" class="cv-pipe-val tone-neutral">Esperando evento WSS...</strong>
+            </div>
+          </div>
+        </section>
+
+        <!-- Control de los 12 comandos reales + Acceso a las 4 modalidades centralizadas -->
+        <section class="glass-card twin-control-card" aria-label="Comandos reales y fuentes centralizadas">
+          <div class="card-header-bar">
+            <div class="card-title-group">
+              <span class="header-icon-chip chip-cyan"><i class="bi bi-dpad-fill"></i></span>
+              <span>Catálogo Real (12 Comandos) · Último: <strong id="twin-last-cmd-val" class="text-info">En espera</strong></span>
+            </div>
+            <a href="./tests/run-tests.html" target="_blank" rel="noopener noreferrer" class="btn-admin-action text-decoration-none">
+              <i class="bi bi-check2-circle"></i>
+              <span>Pruebas 5.1–5.4</span>
+            </a>
+          </div>
+
+          <div class="p-2 d-flex flex-column gap-2">
+            <div id="twin-cmd-grid" class="twin-cmd-grid"></div>
+
+            <div class="twin-sources-row">
+              <span class="cv-tele-label mb-0">FUENTES INTEGRADAS:</span>
+              <button type="button" class="btn-admin-action twin-source-jump-btn" data-jump-view="control"><i class="bi bi-joystick"></i> Joystick</button>
+              <button type="button" class="btn-admin-action twin-source-jump-btn" data-jump-view="vision"><i class="bi bi-hand-index-thumb"></i> Visión CV</button>
+              <button type="button" class="btn-admin-action twin-source-jump-btn" data-jump-view="sensors"><i class="bi bi-phone-vibrate"></i> Sensores</button>
+              <button type="button" class="btn-admin-action twin-source-jump-btn" data-jump-view="voice"><i class="bi bi-mic"></i> Voz IA</button>
+            </div>
+
+            <!-- Simuladores obligatorios de Prueba D -->
+            <div class="twin-faults-row">
+              <span class="cv-tele-label mb-0">PRUEBA D:</span>
+              <button id="btn-twin-sim-ws-drop" type="button" class="btn-admin-action">Caída WSS</button>
+              <button id="btn-twin-sim-dup" type="button" class="btn-admin-action">Duplicado</button>
+              <button id="btn-twin-sim-stale" type="button" class="btn-admin-action">Obsoleto</button>
+              <button id="btn-twin-sim-unknown" type="button" class="btn-admin-action">Cód. Inválido</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tabla dimensional Real (Referencia 1:64 970 TOP) vs. Virtual Three.js (Prueba A) -->
+        <section class="glass-card twin-dim-card" aria-label="Tabla dimensional real vs virtual">
+          <div class="card-header-bar">
+            <div class="card-title-group">
+              <span class="header-icon-chip chip-emerald"><i class="bi bi-rulers"></i></span>
+              <span>Medidas 1:64 «970 TOP» (Ref. vs. 3D · Error &lt; 2 %)</span>
+            </div>
+            <span id="twin-sync-counters" class="small text-secondary font-monospace">WSS OK: 0</span>
+          </div>
+          <div class="mon-table-wrapper twin-dim-wrap">
+            <table class="mon-table cv-legend-table">
+              <thead>
+                <tr>
+                  <th>Componente</th>
+                  <th class="text-end">Ref. 1:64</th>
+                  <th class="text-end">Modelo 3D</th>
+                  <th class="text-end">Error %</th>
+                  <th>Detalle</th>
+                </tr>
+              </thead>
+              <tbody id="twin-dimensions-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Consola cronológica del Gemelo Digital -->
+        <section class="glass-card cv-card-console twin-console-card" aria-label="Consola de sincronización del gemelo digital">
+          <div class="card-header-bar">
+            <div class="card-title-group">
+              <span class="header-icon-chip"><i class="bi bi-terminal-fill"></i></span>
+              <span>Consola Gemelo 3D / WSS</span>
+            </div>
+            <button id="btn-twin-clear-console" type="button" class="btn-admin-action">
+              <i class="bi bi-trash3"></i>
+              <span>Limpiar</span>
+            </button>
+          </div>
+          <div id="twin-console" class="cv-console" role="log" aria-live="polite"></div>
+        </section>
+      </div>
+    </section>
+
     <!-- CRÉDITOS OBLIGATORIOS AL PIE -->
     <footer class="app-footer">
       <span>Desarrollado por Jesús Sergio Quiroz Guzmán · 2026</span>
@@ -1570,6 +1807,6 @@
   </div>
 
   <!-- Lógica modular ES6 dentro de assets/js -->
-  <script type="module" src="./assets/js/app.js?v=10"></script>
+  <script type="module" src="./assets/js/app.js?v=11"></script>
 </body>
 </html>

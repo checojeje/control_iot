@@ -19,9 +19,9 @@ const ICON_MAP = {
 };
 
 /**
- * Alterna entre las 6 vistas principales: CONTROL (4.1), MONITOREO (4.2), ADMINISTRACIÓN (4.3),
- * VISIÓN CV (5.1), SENSORES (5.2) y VOZ IA (5.3)
- * @param {'control'|'monitoreo'|'administracion'|'vision'|'sensors'|'voice'} viewName
+ * Alterna entre las 7 vistas principales: CONTROL (4.1), MONITOREO (4.2), ADMINISTRACIÓN (4.3),
+ * VISIÓN CV (5.1), SENSORES (5.2), VOZ IA (5.3) y GEMELO 3D (5.4)
+ * @param {'control'|'monitoreo'|'administracion'|'vision'|'sensors'|'voice'|'twin'} viewName
  */
 export function switchActiveView(viewName) {
   const views = {
@@ -31,6 +31,7 @@ export function switchActiveView(viewName) {
     vision: document.getElementById("view-vision"),
     sensors: document.getElementById("view-sensors"),
     voice: document.getElementById("view-voice"),
+    twin: document.getElementById("view-twin"),
   };
   const buttons = {
     control: document.getElementById("tab-btn-control"),
@@ -39,6 +40,7 @@ export function switchActiveView(viewName) {
     vision: document.getElementById("tab-btn-vision"),
     sensors: document.getElementById("tab-btn-sensors"),
     voice: document.getElementById("tab-btn-voice"),
+    twin: document.getElementById("tab-btn-twin"),
   };
   const unreadDot = document.getElementById("mon-unread-dot");
 

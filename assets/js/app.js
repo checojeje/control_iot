@@ -1,7 +1,7 @@
 /**
  * @file app.js
  * @description Orquestador principal de la plataforma comercial multiusuario:
- * CONTROL (4.1) + MONITOREO (4.2) + ADMINISTRACIÓN (4.3) + VISIÓN CV (5.1) + SENSORES (5.2) + VOZ IA (5.3).
+ * CONTROL (4.1) + MONITOREO (4.2) + ADMINISTRACIÓN (4.3) + VISIÓN CV (5.1) + SENSORES (5.2) + VOZ IA (5.3) + GEMELO 3D (5.4).
  */
 
 import {
@@ -30,15 +30,18 @@ import {
   setDemoProgressUI,
   setControlsDisabled,
   highlightActiveButton,
-} from "./ui.js?v=8";
+} from "./ui.js?v=11";
 
 import { VirtualJoystick } from "./joystick.js?v=8";
 import { VehicleWebSocket } from "./ws.js?v=8";
-import { MonitoringManager } from "./monitoring.js?v=8";
+import { MonitoringManager } from "./monitoring.js?v=11";
 import { AdminManager } from "./admin.js?v=8";
 import { VisionManager } from "./vision.js?v=8";
 import { SensorViewManager } from "./sensors.js?v=8";
 import { VoiceViewManager } from "./voice.js?v=10";
+import { DigitalTwinManager } from "./twin.js?v=11";
+
+let activateMainViewGlobal = null;
 
 const state = {
   activeView: "control",
@@ -54,6 +57,7 @@ const state = {
   vision: null,
   sensors: null,
   voice: null,
+  twin: null,
   apiOnline: false,
   rdsOnline: false,
   wsOnline: false,
@@ -159,6 +163,32 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   state.voice.init();
 
+  // Inicializar módulo de GEMELO DIGITAL 3D (5.4) reutilizando REST, WSS y las 4 fuentes existentes
+  state.twin = new DigitalTwinManager({
+    getInfrastructureStatus: () => ({
+      apiOnline: state.apiOnline,
+      rdsOnline: state.rdsOnline,
+      wsOnline: state.wsOnline,
+    }),
+    getActiveVehicleId: () => CONFIG.VEHICULO_ID,
+    getCommandNameById: (id) => getCommandNameById(id),
+    onSendRestCommand: async ({ comandoId, nombreComando, origen }) => {
+      if (state.isDemoRunning && Number(comandoId) !== state.stopCommandId) {
+        throw new Error("Hay una DEMO en curso. Cancélala o pulsa DETENER primero.");
+      }
+      await dispatchVehicleCommand(comandoId, nombreComando, origen || "GEMELO_3D", { rethrow: true });
+    },
+    onSimulateWsDrop: () => {
+      state.wsClient?.disconnect({ allowReconnect: false, simulated: true });
+    },
+    onSwitchSourceView: (targetView) => {
+      if (typeof activateMainViewGlobal === "function") {
+        activateMainViewGlobal(targetView);
+      }
+    },
+  });
+  state.twin.init();
+
   applyCommandCatalog(FALLBACK_CATALOG);
 
   // Inicializar módulo de MONITOREO (4.2)
@@ -209,9 +239,11 @@ async function handleActiveUnitSwitch(newVehicleId) {
     state.vision?.handleSafetyDisarm("CAMBIO_DE_UNIDAD", { isError: false }),
     state.sensors?.handleSafetyDisarm("CAMBIO_DE_UNIDAD", { isError: false }),
     state.voice?.handleSafetyDisarm("CAMBIO_DE_UNIDAD", { isError: false }),
+    state.twin?.handleSafetyDisarm("CAMBIO_DE_UNIDAD", { isError: false }),
   ]);
 
   setActiveVehicleId(newVehicleId);
+  state.twin?.handleVehicleChanged(newVehicleId);
   const unitSel = document.getElementById("active-unit-select");
   if (unitSel) unitSel.value = String(newVehicleId);
 
@@ -232,6 +264,7 @@ function initLifecycleListeners() {
     state.vision?.handleSafetyDisarm("PERDIDA_DE_RED", { isError: true });
     state.sensors?.handleSafetyDisarm("PERDIDA_DE_RED", { isError: true });
     state.voice?.handleSafetyDisarm("PERDIDA_DE_RED", { isError: true });
+    state.twin?.handleSafetyDisarm("PERDIDA_DE_RED", { isError: true });
   });
 
   window.addEventListener("online", () => {
@@ -261,9 +294,10 @@ function initNavigationAndButtons() {
   const tabVision = document.getElementById("tab-btn-vision");
   const tabSensors = document.getElementById("tab-btn-sensors");
   const tabVoice = document.getElementById("tab-btn-voice");
+  const tabTwin = document.getElementById("tab-btn-twin");
 
   const activateMainView = async (targetView) => {
-    // Selección exclusiva de fuente de control: desarmar y enviar STOP al salir de CV, SENSORES o VOZ IA
+    // Selección exclusiva de fuente de control: desarmar y enviar STOP al salir de CV, SENSORES, VOZ IA o GEMELO 3D
     if (state.activeView === "vision" && targetView !== "vision") {
       await state.vision?.handleSafetyDisarm("CAMBIO_DE_PESTANA", { isError: false });
     }
@@ -273,18 +307,43 @@ function initNavigationAndButtons() {
     if (state.activeView === "voice" && targetView !== "voice") {
       await state.voice?.handleSafetyDisarm("CAMBIO_DE_PESTANA", { isError: false });
     }
-    if (targetView === "vision" || targetView === "sensors" || targetView === "voice") {
+    if (state.activeView === "twin" && targetView !== "twin") {
+      await state.twin?.handleSafetyDisarm("CAMBIO_DE_PESTANA", { isError: false });
+      state.twin?.onViewDeactivated();
+    }
+    if (
+      targetView === "vision" ||
+      targetView === "sensors" ||
+      targetView === "voice" ||
+      targetView === "twin"
+    ) {
       state.joystick?.resetToCenter(false);
     }
     state.activeView = targetView;
     switchActiveView(targetView);
+
+    const sourceNames = {
+      control: "JOYSTICK",
+      vision: "VISION_CV",
+      sensors: "SENSORES",
+      voice: "VOZ_IA",
+      twin: "GEMELO_3D",
+    };
+    if (sourceNames[targetView]) {
+      state.twin?.notifyActiveSource(sourceNames[targetView]);
+    }
+
     if (targetView === "vision") {
       state.vision?.onViewActivated();
     }
     if (targetView === "voice") {
       state.voice?.refreshAiHealth();
     }
+    if (targetView === "twin") {
+      state.twin?.onViewActivated();
+    }
   };
+  activateMainViewGlobal = activateMainView;
 
   if (tabControl) {
     tabControl.addEventListener("click", () => {
@@ -321,6 +380,12 @@ function initNavigationAndButtons() {
   if (tabVoice) {
     tabVoice.addEventListener("click", () => {
       activateMainView("voice");
+    });
+  }
+
+  if (tabTwin) {
+    tabTwin.addEventListener("click", () => {
+      activateMainView("twin");
     });
   }
 
@@ -409,6 +474,7 @@ function initSharedWebSocketChannel() {
     onReconnectCallback: () => {
       state.wsOnline = true;
       state.monitoring?.syncFromBackend({ reason: "RECONEXION_WSS", silent: true });
+      state.twin?.handleWsReconnected();
     },
     onDisconnectCallback: ({ simulated } = {}) => {
       state.wsOnline = false;
@@ -416,12 +482,14 @@ function initSharedWebSocketChannel() {
       state.vision?.handleSafetyDisarm(reason, { isError: true });
       state.sensors?.handleSafetyDisarm(reason, { isError: true });
       state.voice?.handleSafetyDisarm(reason, { isError: true });
+      state.twin?.handleWsDisconnected(reason);
     },
     onEventCallback: (payload) => {
       const evento = String(payload.evento || "");
       state.vision?.handleSharedWsEvent(payload, getCommandNameById);
       state.sensors?.handleSharedWsEvent(payload, getCommandNameById);
       state.voice?.handleSharedWsEvent(payload, getCommandNameById);
+      state.twin?.handleSharedWsEvent(payload);
 
       if (evento === "CONEXION_ESTABLECIDA") {
         state.wsOnline = true;

@@ -653,6 +653,14 @@ function resolveMovementVisual(codigo, nombre = "") {
 function formatOriginMeta(rawOrigin = "") {
   const upper = String(rawOrigin || "").toUpperCase();
 
+  // Gemelo Digital 3D (Práctica 5.4)
+  if (upper.includes("GEMELO_3D_STOP")) {
+    return { label: "Gemelo 3D (STOP)", icon: "bi-box-fill", toneClass: "origin-stop" };
+  }
+  if (upper.includes("GEMELO_3D") || upper.includes("TWIN")) {
+    return { label: "Gemelo 3D", icon: "bi-box-fill", toneClass: "origin-twin" };
+  }
+
   // IA por Voz (Práctica 5.3)
   if (upper.includes("VOZ_IA_STOP")) {
     return { label: "Voz IA (STOP)", icon: "bi-mic-mute-fill", toneClass: "origin-stop" };

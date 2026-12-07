@@ -2258,6 +2258,228 @@ body {
   -webkit-user-select: text;
 }
 
+/* ==========================================================================
+   9. VISTA 7: GEMELO DIGITAL 3D ARTICULADO · THREE.JS + WSS (5.4)
+   ========================================================================== */
+.origin-twin {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
+.twin-grid {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 7.4fr 4.6fr;
+  gap: 12px;
+}
+
+.card-twin-stage { height: 100%; }
+
+.twin-stage-body {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 8px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.twin-mode-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.twin-mode-switch {
+  display: inline-flex;
+  background: rgba(6, 11, 22, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 10px;
+  padding: 2px;
+  gap: 3px;
+}
+
+.twin-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.twin-mode-btn.active {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.3), rgba(245, 158, 11, 0.25));
+  color: #f8fafc;
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.5);
+}
+
+.twin-arm-btn { flex: 1; min-width: 150px; padding: 6px 10px; }
+.twin-stop-btn { min-width: 118px; padding: 6px 12px; }
+
+.twin-viewport-wrap {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 250px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: radial-gradient(circle at 50% 40%, #0f1b30, #050a14 78%);
+}
+
+.twin-canvas-host {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.twin-canvas-host canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.twin-loading-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(6, 10, 18, 0.86);
+  color: #bae6fd;
+  font-size: 0.8rem;
+  font-weight: 600;
+  z-index: 4;
+}
+
+.twin-hud-top-left,
+.twin-hud-bottom-left {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.twin-hud-top-left { top: 8px; }
+.twin-hud-bottom-left { bottom: 8px; }
+
+.twin-hud-chip {
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: rgba(5, 10, 20, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  color: #cbd5e1;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.65rem;
+  backdrop-filter: blur(4px);
+}
+
+.twin-hud-chip strong { color: #38bdf8; }
+
+.twin-cam-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.twin-cam-btn.active {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(245, 158, 11, 0.65);
+  color: #fde68a;
+}
+
+.twin-joints-box {
+  flex: 0 0 auto;
+  background: rgba(7, 12, 24, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  padding: 6px 9px;
+}
+
+.twin-joint-sliders {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.twin-right-stack {
+  overflow-y: auto;
+}
+
+.twin-control-card { flex: 0 0 auto; }
+
+.twin-cmd-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.twin-cmd-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  background: rgba(15, 23, 42, 0.85);
+  color: #e2e8f0;
+  font-size: 0.64rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.twin-cmd-btn i { font-size: 0.9rem; }
+.twin-cmd-btn small { font-family: "JetBrains Mono", monospace; font-size: 0.56rem; opacity: 0.72; }
+.twin-cmd-btn:hover { transform: translateY(-1px); border-color: rgba(56, 189, 248, 0.7); }
+.twin-cmd-btn:active { transform: scale(0.97); }
+.twin-btn-drive i { color: #38bdf8; }
+.twin-btn-turret i { color: #a78bfa; }
+.twin-btn-arm i { color: #f59e0b; }
+.twin-btn-aux i { color: #34d399; }
+
+.twin-sources-row,
+.twin-faults-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.twin-dim-card {
+  flex: 1 1 0;
+  min-height: 150px;
+}
+
+.twin-dim-wrap {
+  max-height: 185px;
+  overflow-y: auto;
+}
+
+.twin-console-card {
+  flex: 0 0 120px;
+  min-height: 115px;
+}
+
 .cv-state-pill.state-grabando {
   background: rgba(239, 68, 68, 0.25);
   color: #fca5a5;
@@ -2487,6 +2709,21 @@ body {
   }
   .card-voice-stage { flex: 0 0 auto; height: auto; }
   .voice-provider-select { max-width: 100%; }
+
+  /* GEMELO 3D en celular vertical */
+  .twin-grid {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    gap: 6px;
+  }
+  .card-twin-stage { flex: 0 0 auto; height: auto; }
+  .twin-viewport-wrap { min-height: 240px; aspect-ratio: 4 / 3; }
+  .twin-joint-sliders { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .twin-cmd-grid { grid-template-columns: repeat(3, 1fr); }
+  .twin-right-stack { flex: 0 0 auto; height: auto; overflow: visible; }
 }
 
 /* ==========================================================================
