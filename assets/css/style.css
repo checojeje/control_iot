@@ -68,25 +68,30 @@ body {
 .app-topbar {
   flex: 0 0 auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
+  min-width: 0;
   background: linear-gradient(90deg, rgba(15, 23, 42, 0.95), rgba(20, 31, 56, 0.9));
   border: 1px solid var(--border-subtle);
   border-radius: 14px;
-  padding: 6px 14px;
+  padding: 6px 12px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .brand-group {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
+  min-width: 0;
+  flex: 0 1 auto;
 }
 
 .brand-emblem {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
   border-radius: 10px;
   background: linear-gradient(135deg, rgba(0, 229, 255, 0.22), rgba(59, 130, 246, 0.25));
   border: 1px solid rgba(0, 229, 255, 0.5);
@@ -94,43 +99,56 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   box-shadow: 0 0 18px rgba(0, 229, 255, 0.28);
 }
 
 .brand-titles {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  max-width: 210px;
 }
 
 .vehicle-name {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 800;
   letter-spacing: 0.4px;
   margin: 0;
   line-height: 1.15;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: linear-gradient(90deg, #ffffff, #bae6fd);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .vehicle-subtitle {
-  font-size: 0.64rem;
+  font-size: 0.62rem;
   color: var(--text-muted);
   font-weight: 500;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .view-nav-tabs {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   background: rgba(6, 10, 18, 0.82);
   border: 1px solid rgba(148, 163, 184, 0.22);
   border-radius: 11px;
   padding: 3px;
   gap: 3px;
-  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.view-nav-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .view-tab-btn {
@@ -141,12 +159,13 @@ body {
   background: transparent;
   border: 1px solid transparent;
   color: #94a3b8;
-  font-size: 0.71rem;
+  font-size: 0.7rem;
   font-weight: 800;
-  letter-spacing: 0.3px;
-  padding: 5px 9px;
+  letter-spacing: 0.25px;
+  padding: 5px 8px;
   border-radius: 8px;
   white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: all 0.18s ease;
 }
@@ -177,7 +196,27 @@ body {
 }
 
 .topbar-actions {
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* En laptops <= 1540px la barra superior pasa limpiamente a 2 filas:
+   Fila 1: Marca (izq) + Unidad/Rol/Sesión/Sincronizar (der) sin recortar jamás "Sincronizar"
+   Fila 2: Las 7 pestañas centradas al 100% del ancho */
+@media (max-width: 1540px) {
+  .brand-group { order: 1; }
+  .topbar-actions { order: 2; margin-left: auto; }
+  .view-nav-tabs {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .view-tab-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
 }
 
 .topbar-select {
@@ -2289,11 +2328,11 @@ body {
   flex: 1 1 0;
   min-height: 0;
   display: grid;
-  grid-template-columns: 7.4fr 4.6fr;
+  grid-template-columns: 7.2fr 4.8fr;
   gap: 12px;
 }
 
-.card-twin-stage { height: 100%; }
+.card-twin-stage { height: 100%; min-width: 0; }
 
 .twin-stage-body {
   flex: 1 1 0;
@@ -2342,13 +2381,13 @@ body {
   box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.5);
 }
 
-.twin-arm-btn { flex: 1; min-width: 150px; padding: 6px 10px; }
-.twin-stop-btn { min-width: 118px; padding: 6px 12px; }
+.twin-arm-btn { flex: 1; min-width: 145px; padding: 6px 10px; }
+.twin-stop-btn { min-width: 116px; padding: 6px 12px; }
 
 .twin-viewport-wrap {
   position: relative;
   flex: 1 1 0;
-  min-height: 250px;
+  min-height: 270px;
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid rgba(56, 189, 248, 0.28);
@@ -2423,30 +2462,123 @@ body {
   color: #fde68a;
 }
 
-.twin-joints-box {
-  flex: 0 0 auto;
-  background: rgba(7, 12, 24, 0.82);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  border-radius: 10px;
-  padding: 6px 9px;
-}
-
-.twin-joint-sliders {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-
 .twin-right-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+}
+
+.twin-pipe-grid .cv-pipe-cell {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.twin-pipe-grid .cv-pipe-label,
+.twin-pipe-grid .cv-pipe-val {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+
+.twin-inspector-card {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.twin-subtab-header {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.twin-subtabs-nav {
+  display: inline-flex;
+  background: rgba(6, 10, 20, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 9px;
+  padding: 2px;
+  gap: 3px;
+}
+
+.twin-subtab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+
+.twin-subtab-btn.active {
+  background: rgba(56, 189, 248, 0.2);
+  color: #f8fafc;
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.48);
+}
+
+.twin-last-chip {
+  font-size: 0.68rem;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 195px;
+}
+
+.twin-pane-body {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
   overflow-y: auto;
 }
 
-.twin-control-card { flex: 0 0 auto; }
+.twin-cmd-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 
-.twin-cmd-grid {
+.twin-cmd-group {
+  background: rgba(7, 12, 24, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 10px;
+  padding: 7px 8px;
+}
+
+.twin-cmd-group-title {
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #94a3b8;
+  margin-bottom: 5px;
+}
+
+.twin-cmd-subgrid {
   display: grid;
+  gap: 6px;
+}
+
+.twin-cmd-subgrid.cols-4 {
   grid-template-columns: repeat(4, 1fr);
-  gap: 5px;
+}
+
+.twin-cmd-subgrid.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .twin-cmd-btn {
@@ -2454,48 +2586,75 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  text-align: center;
   gap: 2px;
+  min-height: 54px;
   padding: 6px 4px;
   border-radius: 9px;
   border: 1px solid rgba(148, 163, 184, 0.26);
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(15, 23, 42, 0.88);
   color: #e2e8f0;
-  font-size: 0.64rem;
+  font-size: 0.65rem;
   font-weight: 700;
+  line-height: 1.15;
   cursor: pointer;
-  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
-.twin-cmd-btn i { font-size: 0.9rem; }
+.twin-cmd-btn i { font-size: 1rem; }
 .twin-cmd-btn small { font-family: "JetBrains Mono", monospace; font-size: 0.56rem; opacity: 0.72; }
-.twin-cmd-btn:hover { transform: translateY(-1px); border-color: rgba(56, 189, 248, 0.7); }
-.twin-cmd-btn:active { transform: scale(0.97); }
+.twin-cmd-btn:hover { border-color: rgba(56, 189, 248, 0.7); }
+.twin-cmd-btn:active,
+.twin-cmd-btn.holding {
+  transform: scale(0.97);
+  background: rgba(14, 165, 233, 0.25);
+  border-color: #38bdf8;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.38);
+}
 .twin-btn-drive i { color: #38bdf8; }
 .twin-btn-turret i { color: #a78bfa; }
 .twin-btn-arm i { color: #f59e0b; }
 .twin-btn-aux i { color: #34d399; }
 
-.twin-sources-row,
-.twin-faults-row {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
+.twin-sources-box,
+.twin-joints-box,
+.twin-log-box {
+  background: rgba(7, 12, 24, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 10px;
+  padding: 7px 9px;
 }
 
-.twin-dim-card {
-  flex: 1 1 0;
-  min-height: 150px;
+.twin-sources-grid,
+.twin-faults-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.twin-sources-grid .btn-admin-action,
+.twin-faults-grid .btn-admin-action {
+  justify-content: center;
+  padding: 5px 6px;
+}
+
+.twin-joint-sliders {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
 }
 
 .twin-dim-wrap {
-  max-height: 185px;
+  max-height: 190px;
   overflow-y: auto;
 }
 
-.twin-console-card {
-  flex: 0 0 120px;
+.twin-console-inner {
   min-height: 115px;
+  max-height: 155px;
 }
 
 .cv-state-pill.state-grabando {
@@ -2533,11 +2692,41 @@ body {
 }
 
 /* ==========================================================================
-   MODO CELULAR VERTICAL / PORTRAIT (max-width: 767.98px)
+   TABLETS Y PANTALLAS MEDIANAS (max-width: 1024px)
    ========================================================================== */
-@media (max-width: 767.98px) and (orientation: portrait) {
+@media (max-width: 1024px) {
+  .twin-grid {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    gap: 8px;
+  }
+  .card-twin-stage {
+    flex: 0 0 auto;
+    height: auto;
+  }
+  .twin-viewport-wrap {
+    height: 310px;
+    min-height: 280px;
+    flex: 0 0 auto;
+  }
+  .twin-right-stack {
+    flex: 0 0 auto;
+    height: auto;
+  }
+  .twin-inspector-card,
+  .twin-pane-body {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+}
+
+/* ==========================================================================
+   MODO CELULAR VERTICAL / PANTALLAS MÓVILES (max-width: 767.98px)
+   ========================================================================== */
+@media (max-width: 767.98px) {
   .app-viewport {
-    padding: 5px 7px 3px;
+    padding: 5px 7px 4px;
     gap: 5px;
   }
 
@@ -2550,37 +2739,47 @@ body {
 
   .brand-group { order: 1; gap: 6px; }
   .brand-emblem { width: 26px; height: 26px; font-size: 0.85rem; }
-  .vehicle-name { font-size: 0.82rem; white-space: nowrap; }
+  .brand-titles { max-width: 145px; }
+  .vehicle-name { font-size: 0.78rem; }
   .vehicle-subtitle { display: none; }
 
   .topbar-actions {
     order: 2;
     margin-left: auto;
+    gap: 4px !important;
   }
 
   .topbar-select {
-    max-width: 115px;
+    width: auto;
+    min-width: 96px;
+    max-width: 122px;
     font-size: 0.64rem;
     padding: 2px 18px 2px 6px;
   }
 
-  .btn-reconnect { padding: 3px 7px; font-size: 0.66rem; }
+  .btn-reconnect { padding: 4px 7px; font-size: 0.66rem; }
   .btn-reconnect-text { display: none; }
 
+  /* 7 pestañas organizadas en 2 filas simétricas (4 arriba + 3 abajo con GEMELO 3D destacado) */
   .view-nav-tabs {
     order: 3;
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     padding: 2px;
     gap: 3px;
+    overflow: visible;
   }
 
   .view-tab-btn {
     justify-content: center;
-    padding: 4px 3px;
-    font-size: 0.6rem;
+    padding: 5px 3px;
+    font-size: 0.59rem;
     gap: 3px;
+  }
+
+  #tab-btn-twin {
+    grid-column: span 2;
   }
 
   .status-strip { gap: 4px; }
@@ -2728,20 +2927,59 @@ body {
   .card-voice-stage { flex: 0 0 auto; height: auto; }
   .voice-provider-select { max-width: 100%; }
 
-  /* GEMELO 3D en celular vertical */
+  /* GEMELO 3D en celular */
   .twin-grid {
     flex: 1 1 0;
     min-height: 0;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
-    gap: 6px;
+    -webkit-overflow-scrolling: touch;
+    gap: 7px;
+    padding-bottom: 6px;
   }
   .card-twin-stage { flex: 0 0 auto; height: auto; }
-  .twin-viewport-wrap { min-height: 240px; aspect-ratio: 4 / 3; }
-  .twin-joint-sliders { grid-template-columns: repeat(2, 1fr); gap: 6px; }
-  .twin-cmd-grid { grid-template-columns: repeat(3, 1fr); }
-  .twin-right-stack { flex: 0 0 auto; height: auto; overflow: visible; }
+  .twin-stage-body { padding: 7px 8px; gap: 6px; }
+  .twin-mode-bar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 5px;
+  }
+  .twin-mode-switch { justify-content: center; }
+  .twin-mode-btn { flex: 1; justify-content: center; padding: 5px 6px; font-size: 0.66rem; }
+  .twin-stop-btn { min-width: 104px; padding: 6px 10px; }
+  .twin-arm-btn { grid-column: span 2; min-width: 0; padding: 5px 8px; font-size: 0.68rem; }
+  .twin-viewport-wrap {
+    flex: 0 0 auto;
+    height: 245px;
+    min-height: 235px;
+  }
+  .twin-hud-chip { font-size: 0.58rem; padding: 2px 6px; }
+  .twin-cam-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .twin-cam-bar::-webkit-scrollbar { display: none; }
+  .twin-cam-bar .btn-admin-action { flex-shrink: 0; padding: 4px 8px; font-size: 0.64rem; }
+  .twin-right-stack { flex: 0 0 auto; height: auto; overflow: visible; gap: 6px; }
+  .twin-pipe-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+  .twin-subtab-header { padding: 5px 8px; }
+  .twin-subtabs-nav { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .twin-subtab-btn { justify-content: center; padding: 5px 4px; font-size: 0.64rem; }
+  .twin-last-chip { max-width: 100%; font-size: 0.63rem; }
+  .twin-pane-body { padding: 7px 8px; overflow: visible; }
+  .twin-cmd-subgrid.cols-4 { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .twin-cmd-subgrid.cols-3 { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .twin-cmd-btn { min-height: 50px; font-size: 0.68rem; }
+  .twin-sources-grid,
+  .twin-faults-grid { grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  .twin-joint-sliders { grid-template-columns: 1fr; gap: 7px; }
 }
 
 /* ==========================================================================
@@ -2805,4 +3043,12 @@ body {
   /* VOZ IA en celular horizontal */
   .voice-grid { grid-template-columns: 56% 44%; gap: 5px; }
   .voice-privacy-box { display: none; }
+
+  /* GEMELO 3D en celular horizontal */
+  .twin-grid { display: grid; grid-template-columns: 56% 44%; gap: 5px; overflow: hidden; }
+  .card-twin-stage { height: 100%; }
+  .twin-viewport-wrap { flex: 1 1 0; height: auto; min-height: 120px; }
+  .twin-right-stack { height: 100%; overflow-y: auto; }
+  .twin-cmd-subgrid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .twin-cmd-btn { min-height: 38px; font-size: 0.58rem; padding: 3px 2px; }
 }

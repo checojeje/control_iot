@@ -30,16 +30,16 @@ import {
   setDemoProgressUI,
   setControlsDisabled,
   highlightActiveButton,
-} from "./ui.js?v=11";
+} from "./ui.js?v=13";
 
 import { VirtualJoystick } from "./joystick.js?v=8";
 import { VehicleWebSocket } from "./ws.js?v=8";
-import { MonitoringManager } from "./monitoring.js?v=11";
+import { MonitoringManager } from "./monitoring.js?v=13";
 import { AdminManager } from "./admin.js?v=8";
 import { VisionManager } from "./vision.js?v=8";
 import { SensorViewManager } from "./sensors.js?v=8";
 import { VoiceViewManager } from "./voice.js?v=10";
-import { DigitalTwinManager } from "./twin.js?v=12";
+import { DigitalTwinManager } from "./twin.js?v=13";
 
 let activateMainViewGlobal = null;
 
@@ -311,14 +311,10 @@ function initNavigationAndButtons() {
       await state.twin?.handleSafetyDisarm("CAMBIO_DE_PESTANA", { isError: false });
       state.twin?.onViewDeactivated();
     }
-    if (
-      targetView === "vision" ||
-      targetView === "sensors" ||
-      targetView === "voice" ||
-      targetView === "twin"
-    ) {
+    if (targetView !== "control") {
       state.joystick?.resetToCenter(false);
     }
+    state.joystick?.setDisabled(targetView !== "control" || state.isDemoRunning);
     state.activeView = targetView;
     switchActiveView(targetView);
 
@@ -684,10 +680,11 @@ function applyCommandCatalog(commands) {
     }
   );
 
-  // Sincronizar también el catálogo real de comandos en VISIÓN CV, SENSORES y VOZ IA
+  // Sincronizar también el catálogo real de comandos en VISIÓN CV, SENSORES, VOZ IA y GEMELO 3D
   state.vision?.syncCatalog(state.commands);
   state.sensors?.syncCatalog(state.commands);
   state.voice?.syncCatalog(state.commands);
+  state.twin?.syncCatalog(state.commands);
 }
 
 async function dispatchVehicleCommand(

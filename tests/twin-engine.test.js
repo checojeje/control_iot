@@ -11,9 +11,9 @@ import {
   TWIN_MODES,
   TWIN_POSE_STATUS,
   TWIN_NODE_NAMES,
-} from "../assets/js/twin-config.js?v=11";
-import { TwinMotionEngine } from "../assets/js/twin-motion.js?v=11";
-import { TwinSyncController } from "../assets/js/twin-sync.js?v=11";
+} from "../assets/js/twin-config.js?v=13";
+import { TwinMotionEngine } from "../assets/js/twin-motion.js?v=13";
+import { TwinSyncController } from "../assets/js/twin-sync.js?v=13";
 
 export async function runAllTwinTests() {
   const results = [];
@@ -206,6 +206,26 @@ export async function runAllTwinTests() {
     "[5.4] Comandos auxiliares (LUZ/VELOCIDAD) y medición de latencia WSS→Render",
     lightToggled && gearChanged && typeof lat === "number" && lat >= 10,
     `luzCambiada=${lightToggled}, marchaIdx=${syncAux.motion.speedGearIndex}, latencia=${lat}ms`
+  );
+
+  // 10. Sincronización dinámica de catálogo (ej. Vehículo #2 con IDs 14..26) y liberación automática de movimiento
+  const dispatchedIds = [];
+  const syncVeh2 = new TwinSyncController({
+    onSendRestCommand: async ({ comandoId }) => {
+      dispatchedIds.push(comandoId);
+    },
+  });
+  syncVeh2.syncCatalog([
+    { id: 14, codigo: 1, nombre: "Avanzar" },
+    { id: 26, codigo: 13, nombre: "Detener" },
+  ]);
+  syncVeh2.armReal({ apiOnline: true, wsOnline: true, vehicleId: 2 });
+  await syncVeh2.requestCommand({ symbol: "AVANZAR" });
+  await syncVeh2.releaseActiveMove("BOTON_LIBERADO");
+  check(
+    "[5.4] Catálogo dinámico por unidad (#14 Avanzar → #26 Detener al soltar botón)",
+    dispatchedIds.length === 2 && dispatchedIds[0] === 14 && dispatchedIds[1] === 26,
+    `enviados=${dispatchedIds.join("→")}`
   );
 
   return results;

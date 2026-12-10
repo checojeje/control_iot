@@ -18,11 +18,11 @@ import {
   TWIN_DIMENSIONS_TABLE,
   TWIN_CAMERA_PRESETS,
   TWIN_VEHICLE_SPEC,
-} from "./twin-config.js?v=11";
-import { buildExcavatorTwinModel, createWorkshopFloorTexture } from "./twin-model.js?v=12";
-import { TwinMotionEngine } from "./twin-motion.js?v=11";
-import { TwinSyncController } from "./twin-sync.js?v=11";
-import { showErrorBanner, hideErrorBanner } from "./ui.js?v=11";
+} from "./twin-config.js?v=13";
+import { buildExcavatorTwinModel, createWorkshopFloorTexture } from "./twin-model.js?v=13";
+import { TwinMotionEngine } from "./twin-motion.js?v=13";
+import { TwinSyncController } from "./twin-sync.js?v=13";
+import { showErrorBanner, hideErrorBanner } from "./ui.js?v=13";
 
 export class DigitalTwinManager {
   constructor({
@@ -124,6 +124,11 @@ export class DigitalTwinManager {
 
   handleVehicleChanged(newVehicleId) {
     this.sync.setActiveVehicleId(newVehicleId);
+  }
+
+  syncCatalog(commands = []) {
+    this.sync.syncCatalog(commands);
+    this.renderCommandPad();
   }
 
   handleWsDisconnected(reason = "WSS_DESCONECTADO") {
@@ -461,6 +466,14 @@ export class DigitalTwinManager {
       jointPanel.classList.toggle("opacity-50", snap.mode !== TWIN_MODES.DEMO);
     }
 
+    const semanticsFriendly = {
+      SIMULACION_LOCAL: "DEMO Local",
+      ACEPTACION_REPLICADA_WSS: "WSS Replicado",
+      ESPERANDO_WSS_VALIDO: "En espera",
+      POSE_DESCONOCIDA_SIN_TELEMETRIA: "Sin telemetría",
+      TELEMETRIA_MEDIDA: "Telemetría",
+    };
+
     const setPipe = (id, text) => {
       const el = document.getElementById(id);
       if (el) el.textContent = text;
@@ -471,7 +484,10 @@ export class DigitalTwinManager {
     setPipe("twin-last-cmd-val", snap.motion.lastCommandSummary);
     setPipe("twin-source-val", snap.activeSource);
     setPipe("twin-vehicle-val", `Vehículo #${snap.activeVehicleId}`);
-    setPipe("twin-semantics-val", snap.pipeline.eventSemantics);
+    setPipe(
+      "twin-semantics-val",
+      semanticsFriendly[snap.pipeline.eventSemantics] || snap.pipeline.eventSemantics
+    );
 
     const metricsEl = document.getElementById("twin-sync-counters");
     if (metricsEl) {
@@ -518,45 +534,141 @@ export class DigitalTwinManager {
     if (!grid) return;
     grid.textContent = "";
 
-    const ordered = [
-      { sym: "AVANZAR", icon: "bi-arrow-up-circle-fill", cls: "twin-btn-drive" },
-      { sym: "RETROCEDER", icon: "bi-arrow-down-circle-fill", cls: "twin-btn-drive" },
-      { sym: "GIRAR_IZQUIERDA", icon: "bi-arrow-left-circle-fill", cls: "twin-btn-drive" },
-      { sym: "GIRAR_DERECHA", icon: "bi-arrow-right-circle-fill", cls: "twin-btn-drive" },
-      { sym: "CABINA_IZQUIERDA", icon: "bi-arrow-counterclockwise", cls: "twin-btn-turret" },
-      { sym: "CABINA_DERECHA", icon: "bi-arrow-clockwise", cls: "twin-btn-turret" },
-      { sym: "SUBIR_GARRA", icon: "bi-box-arrow-up", cls: "twin-btn-arm" },
-      { sym: "BAJAR_GARRA", icon: "bi-box-arrow-in-down", cls: "twin-btn-arm" },
-      { sym: "LUZ", icon: "bi-lightbulb-fill", cls: "twin-btn-aux" },
-      { sym: "SONIDO", icon: "bi-volume-up-fill", cls: "twin-btn-aux" },
-      { sym: "VELOCIDAD", icon: "bi-speedometer2", cls: "twin-btn-aux" },
+    const groups = [
+      {
+        title: "Tracción (Mantén pulsado o toca)",
+        items: [
+          { sym: "AVANZAR", icon: "bi-arrow-up-circle-fill", cls: "twin-btn-drive", holdable: true },
+          { sym: "RETROCEDER", icon: "bi-arrow-down-circle-fill", cls: "twin-btn-drive", holdable: true },
+          { sym: "GIRAR_IZQUIERDA", icon: "bi-arrow-left-circle-fill", cls: "twin-btn-drive", holdable: true },
+          { sym: "GIRAR_DERECHA", icon: "bi-arrow-right-circle-fill", cls: "twin-btn-drive", holdable: true },
+        ],
+      },
+      {
+        title: "Torreta 330° y Brazo Excavador",
+        items: [
+          { sym: "CABINA_IZQUIERDA", icon: "bi-arrow-counterclockwise", cls: "twin-btn-turret", holdable: true },
+          { sym: "CABINA_DERECHA", icon: "bi-arrow-clockwise", cls: "twin-btn-turret", holdable: true },
+          { sym: "SUBIR_GARRA", icon: "bi-box-arrow-up", cls: "twin-btn-arm", holdable: true },
+          { sym: "BAJAR_GARRA", icon: "bi-box-arrow-in-down", cls: "twin-btn-arm", holdable: true },
+        ],
+      },
+      {
+        title: "Sistemas Auxiliares",
+        cols3: true,
+        items: [
+          { sym: "LUZ", icon: "bi-lightbulb-fill", cls: "twin-btn-aux", holdable: false },
+          { sym: "SONIDO", icon: "bi-volume-up-fill", cls: "twin-btn-aux", holdable: false },
+          { sym: "VELOCIDAD", icon: "bi-speedometer2", cls: "twin-btn-aux", holdable: false },
+        ],
+      },
     ];
 
     const frag = document.createDocumentFragment();
-    for (const item of ordered) {
-      const cfg = TWIN_COMMAND_MAP[item.sym];
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `twin-cmd-btn ${item.cls}`;
-      btn.dataset.symbol = item.sym;
-      btn.title = `${cfg.nombre} (#${cfg.id}) — ${cfg.description}`;
+    for (const grp of groups) {
+      const block = document.createElement("div");
+      block.className = "twin-cmd-group";
 
-      const ic = document.createElement("i");
-      ic.className = `bi ${item.icon}`;
-      const sp = document.createElement("span");
-      sp.textContent = cfg.nombre;
-      const tag = document.createElement("small");
-      tag.textContent = `#${cfg.id}`;
+      const lbl = document.createElement("div");
+      lbl.className = "twin-cmd-group-title";
+      lbl.textContent = grp.title;
+      block.appendChild(lbl);
 
-      btn.append(ic, sp, tag);
-      btn.addEventListener("click", async () => {
-        hideErrorBanner();
-        const res = await this.sync.requestCommand({ symbol: item.sym });
-        if (!res.ok && res.reason) {
-          showErrorBanner(res.reason);
+      const subGrid = document.createElement("div");
+      subGrid.className = grp.cols3 ? "twin-cmd-subgrid cols-3" : "twin-cmd-subgrid cols-4";
+
+      for (const item of grp.items) {
+        const cfg = TWIN_COMMAND_MAP[item.sym];
+        const realId = this.sync.getCommandIdForSymbol(item.sym);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `twin-cmd-btn ${item.cls}`;
+        btn.dataset.symbol = item.sym;
+        btn.title = `${cfg.nombre} (#${realId}) — ${cfg.description}`;
+
+        const ic = document.createElement("i");
+        ic.className = `bi ${item.icon}`;
+        const sp = document.createElement("span");
+        sp.textContent = cfg.nombre;
+        const tag = document.createElement("small");
+        tag.textContent = `#${realId}`;
+
+        btn.append(ic, sp, tag);
+
+        if (!item.holdable) {
+          btn.addEventListener("click", async () => {
+            hideErrorBanner();
+            const res = await this.sync.requestCommand({ symbol: item.sym });
+            if (!res.ok && res.reason) showErrorBanner(res.reason);
+          });
+        } else {
+          let isHolding = false;
+          let pressAt = 0;
+          let releaseTimer = null;
+
+          const startHold = async (e) => {
+            if (e && e.type === "pointerdown" && e.button !== 0 && e.pointerType === "mouse") return;
+            if (isHolding) return;
+            if (e) e.preventDefault();
+            if (releaseTimer) {
+              clearTimeout(releaseTimer);
+              releaseTimer = null;
+            }
+            isHolding = true;
+            pressAt = Date.now();
+            btn.classList.add("holding");
+            if (e?.pointerId !== undefined) {
+              try {
+                btn.setPointerCapture(e.pointerId);
+              } catch (_) {}
+            }
+            hideErrorBanner();
+            const res = await this.sync.requestCommand({
+              symbol: item.sym,
+              durationMs: 1800,
+              autoStopRealAfterMs: 1800,
+            });
+            if (!res.ok && res.reason) {
+              isHolding = false;
+              btn.classList.remove("holding");
+              showErrorBanner(res.reason);
+            }
+          };
+
+          const endHold = (e) => {
+            if (!isHolding) return;
+            if (e) e.preventDefault();
+            isHolding = false;
+            const elapsed = Date.now() - pressAt;
+            // Si fue un toque corto, dejar un pulso limpio de 380 ms y detener automáticamente
+            const waitMs = Math.max(0, 380 - elapsed);
+            releaseTimer = setTimeout(() => {
+              releaseTimer = null;
+              btn.classList.remove("holding");
+              this.sync.releaseActiveMove("BOTON_LIBERADO");
+            }, waitMs);
+          };
+
+          btn.addEventListener("pointerdown", startHold);
+          btn.addEventListener("pointerup", endHold);
+          btn.addEventListener("pointercancel", endHold);
+          btn.addEventListener("lostpointercapture", endHold);
+          btn.addEventListener("keydown", (e) => {
+            if ((e.code === "Space" || e.code === "Enter") && !e.repeat) startHold(e);
+          });
+          btn.addEventListener("keyup", (e) => {
+            if (e.code === "Space" || e.code === "Enter") endHold(e);
+          });
+          btn.addEventListener("blur", () => {
+            if (isHolding) endHold();
+          });
         }
-      });
-      frag.appendChild(btn);
+
+        subGrid.appendChild(btn);
+      }
+
+      block.appendChild(subGrid);
+      frag.appendChild(block);
     }
     grid.appendChild(frag);
   }
@@ -637,6 +749,19 @@ export class DigitalTwinManager {
   // EVENTOS DE INTERFAZ, CÁMARA, PRUEBA DE ARTICULACIONES Y SIMULADORES PRUEBA D
   // ===========================================================================
   bindEvents() {
+    // Sub-pestañas organizadas del panel derecho del Gemelo 3D
+    document.querySelectorAll(".twin-subtab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.twinTab;
+        document.querySelectorAll(".twin-subtab-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.twinTab === target);
+        });
+        ["controls", "joints", "specs"].forEach((paneKey) => {
+          document.getElementById(`twin-pane-${paneKey}`)?.classList.toggle("d-none", paneKey !== target);
+        });
+      });
+    });
+
     // Cambio DEMO / REAL
     document.getElementById("btn-twin-mode-demo")?.addEventListener("click", async () => {
       hideErrorBanner();

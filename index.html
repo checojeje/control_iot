@@ -31,7 +31,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
 
   <!-- Estilos personalizados dentro de assets/css -->
-  <link rel="stylesheet" href="./assets/css/style.css?v=12" />
+  <link rel="stylesheet" href="./assets/css/style.css?v=13" />
 </head>
 <body>
   <div class="app-viewport">
@@ -1600,7 +1600,7 @@
         <div class="card-header-bar">
           <div class="card-title-group">
             <span class="header-icon-chip chip-amber"><i class="bi bi-box-fill"></i></span>
-            <span>Gemelo Digital 3D · Excavadora 1:64 «970 TOP · TRUCK»</span>
+            <span>Gemelo 3D · Excavadora 1:64 «970 TOP · TRUCK»</span>
           </div>
           <div class="d-flex align-items-center gap-2 flex-wrap">
             <span id="twin-pose-badge" class="status-badge online">Pose Estimada (DEMO Local)</span>
@@ -1644,158 +1644,167 @@
 
             <div class="twin-hud-top-left">
               <span class="twin-hud-chip">FPS: <strong id="twin-fps-val">-- FPS</strong></span>
-              <span class="twin-hud-chip">Latencia WSS→3D: <strong id="twin-latency-val">-- ms</strong></span>
+              <span class="twin-hud-chip">Latencia: <strong id="twin-latency-val">-- ms</strong></span>
               <span class="twin-hud-chip"><strong id="twin-vehicle-val">Vehículo #1</strong></span>
             </div>
 
             <div class="twin-hud-bottom-left">
-              <span class="twin-hud-chip">Chasis: <strong id="twin-val-pos">0.0, 0.0 cm</strong> · Rumbo <strong id="twin-val-heading">0°</strong></span>
-              <span class="twin-hud-chip">v: <strong id="twin-val-vel">0.0 cm/s</strong> · <strong id="twin-val-gear">Normal (1.0×)</strong> · <strong id="twin-val-light">Baliza ON</strong></span>
+              <span class="twin-hud-chip">Pos: <strong id="twin-val-pos">0.0, 0.0 cm</strong> · <strong id="twin-val-heading">0°</strong></span>
+              <span class="twin-hud-chip"><strong id="twin-val-vel">0.0 cm/s</strong> · <strong id="twin-val-gear">Normal (1.0×)</strong> · <strong id="twin-val-light">Baliza ON</strong></span>
             </div>
           </div>
 
           <!-- Barra de 6 vistas equivalentes (Prueba A) + Reset Visual + Pantalla Completa -->
           <div class="twin-cam-bar">
-            <span class="cv-tele-label mb-0 me-1"><i class="bi bi-camera-video me-1"></i>6 VISTAS:</span>
+            <span class="cv-tele-label mb-0 me-1 d-none d-sm-inline"><i class="bi bi-camera-video me-1"></i>VISTAS:</span>
             <button type="button" class="btn-admin-action twin-cam-btn active" data-cam="iso45">45° Iso</button>
             <button type="button" class="btn-admin-action twin-cam-btn" data-cam="front">Frente</button>
             <button type="button" class="btn-admin-action twin-cam-btn" data-cam="back">Atrás</button>
-            <button type="button" class="btn-admin-action twin-cam-btn" data-cam="left">Lat. Izq.</button>
-            <button type="button" class="btn-admin-action twin-cam-btn" data-cam="right">Lat. Der.</button>
-            <button type="button" class="btn-admin-action twin-cam-btn" data-cam="top">Superior</button>
+            <button type="button" class="btn-admin-action twin-cam-btn" data-cam="left">Izq.</button>
+            <button type="button" class="btn-admin-action twin-cam-btn" data-cam="right">Der.</button>
+            <button type="button" class="btn-admin-action twin-cam-btn" data-cam="top">Arriba</button>
             <button id="btn-twin-reset-view" type="button" class="btn-admin-action ms-auto" title="Restablece solo cámara y pose virtual (no envía reset físico)">
               <i class="bi bi-arrow-counterclockwise"></i>
-              <span>Reset Visual</span>
+              <span>Reset</span>
             </button>
             <button id="btn-twin-fullscreen" type="button" class="btn-admin-action" title="Alternar pantalla completa">
               <i class="bi bi-arrows-fullscreen"></i>
             </button>
           </div>
-
-          <!-- Telemetría de ángulos de las 4 articulaciones + sliders de inspección mecánica (DEMO) -->
-          <div id="twin-demo-joints-panel" class="twin-joints-box">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
-              <span class="cv-tele-label mb-0"><i class="bi bi-sliders me-1 text-warning"></i>INSPECCIÓN ARTICULAR Y ORUGAS (SOLO DEMO · LÍMITES SEGUROS)</span>
-              <div class="d-flex gap-1">
-                <button id="btn-twin-test-track-l" type="button" class="btn-admin-action">Oruga Izq.</button>
-                <button id="btn-twin-test-track-r" type="button" class="btn-admin-action">Oruga Der.</button>
-              </div>
-            </div>
-            <div class="twin-joint-sliders">
-              <label class="cv-slider-item">
-                <span>Torreta Y <strong id="twin-val-turret">0°</strong></span>
-                <input type="range" id="rng-twin-turret" min="-165" max="165" step="1" value="0" />
-              </label>
-              <label class="cv-slider-item">
-                <span>Brazo Princ. <strong id="twin-val-boom">9°</strong></span>
-                <input type="range" id="rng-twin-boom" min="-25" max="32" step="1" value="9" />
-              </label>
-              <label class="cv-slider-item">
-                <span>Secundario <strong id="twin-val-stick">-18°</strong></span>
-                <input type="range" id="rng-twin-stick" min="-60" max="31" step="1" value="-18" />
-              </label>
-              <label class="cv-slider-item">
-                <span>Cucharón <strong id="twin-val-bucket">-14°</strong></span>
-                <input type="range" id="rng-twin-bucket" min="-67" max="44" step="1" value="-14" />
-              </label>
-            </div>
-          </div>
         </div>
       </article>
 
-      <!-- COLUMNA DERECHA: TRAZABILIDAD + CONTROL 12 COMANDOS + 4 FUENTES + TABLA DIMENSIONAL + CONSOLA -->
-      <div class="sen-right-stack twin-right-stack">
-        <!-- Trazabilidad de 3 etapas: Solicitado / HTTP REST / WSS Reportado -->
+      <!-- COLUMNA DERECHA ORGANIZADA: TRAZABILIDAD COMPACTA + 3 PESTAÑAS LIMPIAS -->
+      <div class="twin-right-stack">
+        <!-- Trazabilidad de 3 etapas sin desbordes -->
         <section class="glass-card cv-card-pipeline" aria-label="Trazabilidad REST y WSS del gemelo digital">
-          <div class="cv-pipe-grid">
+          <div class="cv-pipe-grid twin-pipe-grid">
             <div class="cv-pipe-cell">
-              <span class="cv-pipe-label"><i class="bi bi-send me-1"></i>SOLICITADO (<span id="twin-source-val">GEMELO_DEMO</span>)</span>
+              <span class="cv-pipe-label"><i class="bi bi-send me-1"></i>SOLICITADO (<span id="twin-source-val">GEMELO_3D</span>)</span>
               <strong id="twin-pipe-requested" class="cv-pipe-val tone-neutral">En espera (DEMO)</strong>
             </div>
             <div class="cv-pipe-cell">
-              <span class="cv-pipe-label"><i class="bi bi-cloud-upload me-1"></i>ACEPTACIÓN HTTP REST</span>
+              <span class="cv-pipe-label"><i class="bi bi-cloud-upload me-1"></i>HTTP REST</span>
               <strong id="twin-pipe-http" class="cv-pipe-val tone-neutral">Sin peticiones (DEMO)</strong>
             </div>
             <div class="cv-pipe-cell">
-              <span class="cv-pipe-label"><i class="bi bi-broadcast me-1"></i>WSS · <span id="twin-semantics-val">SIMULACION_LOCAL</span></span>
+              <span class="cv-pipe-label"><i class="bi bi-broadcast me-1"></i>WSS · <span id="twin-semantics-val">DEMO Local</span></span>
               <strong id="twin-pipe-wss" class="cv-pipe-val tone-neutral">Esperando evento WSS...</strong>
             </div>
           </div>
         </section>
 
-        <!-- Control de los 12 comandos reales + Acceso a las 4 modalidades centralizadas -->
-        <section class="glass-card twin-control-card" aria-label="Comandos reales y fuentes centralizadas">
-          <div class="card-header-bar">
-            <div class="card-title-group">
-              <span class="header-icon-chip chip-cyan"><i class="bi bi-dpad-fill"></i></span>
-              <span>Catálogo Real (12 Comandos) · Último: <strong id="twin-last-cmd-val" class="text-info">En espera</strong></span>
+        <!-- Panel Derecho Unificado con 3 Sub-Pestañas Limpias -->
+        <section class="glass-card twin-inspector-card" aria-label="Controles, articulaciones, medidas y consola del Gemelo 3D">
+          <div class="card-header-bar twin-subtab-header">
+            <div class="twin-subtabs-nav" role="tablist">
+              <button type="button" class="twin-subtab-btn active" data-twin-tab="controls">
+                <i class="bi bi-dpad-fill"></i>
+                <span>Control 3D</span>
+              </button>
+              <button type="button" class="twin-subtab-btn" data-twin-tab="joints">
+                <i class="bi bi-sliders"></i>
+                <span>Articulaciones</span>
+              </button>
+              <button type="button" class="twin-subtab-btn" data-twin-tab="specs">
+                <i class="bi bi-rulers"></i>
+                <span>Medidas y Log</span>
+              </button>
             </div>
-            <a href="./tests/run-tests.html" target="_blank" rel="noopener noreferrer" class="btn-admin-action text-decoration-none">
-              <i class="bi bi-check2-circle"></i>
-              <span>Pruebas 5.1–5.4</span>
-            </a>
+            <span class="twin-last-chip">Último: <strong id="twin-last-cmd-val" class="text-info">En espera</strong></span>
           </div>
 
-          <div class="p-2 d-flex flex-column gap-2">
-            <div id="twin-cmd-grid" class="twin-cmd-grid"></div>
+          <!-- SUB-PESTAÑA 1: CONTROL 3D Y FUENTES INTEGRADAS -->
+          <div id="twin-pane-controls" class="twin-pane-body">
+            <div id="twin-cmd-grid" class="twin-cmd-sections"></div>
 
-            <div class="twin-sources-row">
-              <span class="cv-tele-label mb-0">FUENTES INTEGRADAS:</span>
-              <button type="button" class="btn-admin-action twin-source-jump-btn" data-jump-view="control"><i class="bi bi-joystick"></i> Joystick</button>
-              <button type="button" class="btn-admin-action twin-source-jump-btn" data-jump-view="vision"><i class="bi bi-hand-index-thumb"></i> Visión CV</button>
-              <button type="button" class="btn-admin-action twin-source-jump-btn" data-jump-view="sensors"><i class="bi bi-phone-vibrate"></i> Sensores</button>
-              <button type="button" class="btn-admin-action twin-source-jump-btn" data-jump-view="voice"><i class="bi bi-mic"></i> Voz IA</button>
-            </div>
-
-            <!-- Simuladores obligatorios de Prueba D -->
-            <div class="twin-faults-row">
-              <span class="cv-tele-label mb-0">PRUEBA D:</span>
-              <button id="btn-twin-sim-ws-drop" type="button" class="btn-admin-action">Caída WSS</button>
-              <button id="btn-twin-sim-dup" type="button" class="btn-admin-action">Duplicado</button>
-              <button id="btn-twin-sim-stale" type="button" class="btn-admin-action">Obsoleto</button>
-              <button id="btn-twin-sim-unknown" type="button" class="btn-admin-action">Cód. Inválido</button>
+            <div class="twin-sources-box">
+              <div class="twin-cmd-group-title">Cambiar a otra modalidad integrada (con STOP automático)</div>
+              <div class="twin-sources-grid">
+                <button type="button" class="btn-admin-action twin-source-jump-btn" data-jump-view="control"><i class="bi bi-joystick"></i><span>Joystick</span></button>
+                <button type="button" class="btn-admin-action twin-source-jump-btn" data-jump-view="vision"><i class="bi bi-hand-index-thumb"></i><span>Visión CV</span></button>
+                <button type="button" class="btn-admin-action twin-source-jump-btn" data-jump-view="sensors"><i class="bi bi-phone-vibrate"></i><span>Sensores</span></button>
+                <button type="button" class="btn-admin-action twin-source-jump-btn" data-jump-view="voice"><i class="bi bi-mic"></i><span>Voz IA</span></button>
+              </div>
             </div>
           </div>
-        </section>
 
-        <!-- Tabla dimensional Real (Referencia 1:64 970 TOP) vs. Virtual Three.js (Prueba A) -->
-        <section class="glass-card twin-dim-card" aria-label="Tabla dimensional real vs virtual">
-          <div class="card-header-bar">
-            <div class="card-title-group">
-              <span class="header-icon-chip chip-emerald"><i class="bi bi-rulers"></i></span>
-              <span>Medidas 1:64 «970 TOP» (Ref. vs. 3D · Error &lt; 2 %)</span>
+          <!-- SUB-PESTAÑA 2: ARTICULACIONES INDIVIDUALES (DEMO) Y PRUEBA D -->
+          <div id="twin-pane-joints" class="twin-pane-body d-none">
+            <div id="twin-demo-joints-panel" class="twin-joints-box">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <span class="twin-cmd-group-title mb-0">Inspección de Pivotes y Orugas (Solo DEMO)</span>
+                <div class="d-flex gap-1">
+                  <button id="btn-twin-test-track-l" type="button" class="btn-admin-action">Oruga Izq.</button>
+                  <button id="btn-twin-test-track-r" type="button" class="btn-admin-action">Oruga Der.</button>
+                </div>
+              </div>
+              <div class="twin-joint-sliders">
+                <label class="cv-slider-item">
+                  <span>Torreta Y (−165° a 165°): <strong id="twin-val-turret">0°</strong></span>
+                  <input type="range" id="rng-twin-turret" min="-165" max="165" step="1" value="0" />
+                </label>
+                <label class="cv-slider-item">
+                  <span>Brazo Principal (−25° a 32°): <strong id="twin-val-boom">9°</strong></span>
+                  <input type="range" id="rng-twin-boom" min="-25" max="32" step="1" value="9" />
+                </label>
+                <label class="cv-slider-item">
+                  <span>Brazo Secundario (−60° a 31°): <strong id="twin-val-stick">-18°</strong></span>
+                  <input type="range" id="rng-twin-stick" min="-60" max="31" step="1" value="-18" />
+                </label>
+                <label class="cv-slider-item">
+                  <span>Cucharón 5 Dientes (−67° a 44°): <strong id="twin-val-bucket">-14°</strong></span>
+                  <input type="range" id="rng-twin-bucket" min="-67" max="44" step="1" value="-14" />
+                </label>
+              </div>
             </div>
-            <span id="twin-sync-counters" class="small text-secondary font-monospace">WSS OK: 0</span>
-          </div>
-          <div class="mon-table-wrapper twin-dim-wrap">
-            <table class="mon-table cv-legend-table">
-              <thead>
-                <tr>
-                  <th>Componente</th>
-                  <th class="text-end">Ref. 1:64</th>
-                  <th class="text-end">Modelo 3D</th>
-                  <th class="text-end">Error %</th>
-                  <th>Detalle</th>
-                </tr>
-              </thead>
-              <tbody id="twin-dimensions-tbody"></tbody>
-            </table>
-          </div>
-        </section>
 
-        <!-- Consola cronológica del Gemelo Digital -->
-        <section class="glass-card cv-card-console twin-console-card" aria-label="Consola de sincronización del gemelo digital">
-          <div class="card-header-bar">
-            <div class="card-title-group">
-              <span class="header-icon-chip"><i class="bi bi-terminal-fill"></i></span>
-              <span>Consola Gemelo 3D / WSS</span>
+            <div class="twin-joints-box">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <span class="twin-cmd-group-title mb-0">Simuladores Prueba D (Resiliencia WSS)</span>
+                <a href="./tests/run-tests.html" target="_blank" rel="noopener noreferrer" class="btn-admin-action text-decoration-none">
+                  <i class="bi bi-check2-circle"></i>
+                  <span>Suite 5.1–5.4</span>
+                </a>
+              </div>
+              <div class="twin-faults-grid">
+                <button id="btn-twin-sim-ws-drop" type="button" class="btn-admin-action"><i class="bi bi-wifi-off"></i> Caída WSS</button>
+                <button id="btn-twin-sim-dup" type="button" class="btn-admin-action"><i class="bi bi-files"></i> Duplicado</button>
+                <button id="btn-twin-sim-stale" type="button" class="btn-admin-action"><i class="bi bi-clock-history"></i> Obsoleto</button>
+                <button id="btn-twin-sim-unknown" type="button" class="btn-admin-action"><i class="bi bi-slash-circle"></i> Cód. Inválido</button>
+              </div>
+              <div id="twin-sync-counters" class="small text-secondary font-monospace mt-2">WSS OK: 0 · Duplicados: 0 · Obsoletos: 0 · Desconocidos: 0</div>
             </div>
-            <button id="btn-twin-clear-console" type="button" class="btn-admin-action">
-              <i class="bi bi-trash3"></i>
-              <span>Limpiar</span>
-            </button>
           </div>
-          <div id="twin-console" class="cv-console" role="log" aria-live="polite"></div>
+
+          <!-- SUB-PESTAÑA 3: TABLA DIMENSIONAL 1:64 Y CONSOLA EN VIVO -->
+          <div id="twin-pane-specs" class="twin-pane-body d-none">
+            <div class="mon-table-wrapper twin-dim-wrap">
+              <table class="mon-table cv-legend-table">
+                <thead>
+                  <tr>
+                    <th>Componente</th>
+                    <th class="text-end">Ref. 1:64</th>
+                    <th class="text-end">Modelo 3D</th>
+                    <th class="text-end">Error %</th>
+                    <th>Detalle</th>
+                  </tr>
+                </thead>
+                <tbody id="twin-dimensions-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="twin-log-box">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="twin-cmd-group-title mb-0"><i class="bi bi-terminal-fill me-1"></i>Consola Gemelo 3D / WSS</span>
+                <button id="btn-twin-clear-console" type="button" class="btn-admin-action py-0 px-2">
+                  <i class="bi bi-trash3"></i>
+                  <span>Limpiar</span>
+                </button>
+              </div>
+              <div id="twin-console" class="cv-console twin-console-inner" role="log" aria-live="polite"></div>
+            </div>
+          </div>
         </section>
       </div>
     </section>
@@ -1807,6 +1816,6 @@
   </div>
 
   <!-- Lógica modular ES6 dentro de assets/js -->
-  <script type="module" src="./assets/js/app.js?v=12"></script>
+  <script type="module" src="./assets/js/app.js?v=13"></script>
 </body>
 </html>

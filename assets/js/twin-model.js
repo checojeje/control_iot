@@ -7,7 +7,7 @@
  */
 
 import * as THREE from "three";
-import { TWIN_NODE_NAMES, TWIN_VEHICLE_SPEC } from "./twin-config.js?v=11";
+import { TWIN_NODE_NAMES, TWIN_VEHICLE_SPEC } from "./twin-config.js?v=13";
 
 /**
  * Crea textura procedural de alta resolución para los costados del chasis superior ("970 TOP" + franja curva).

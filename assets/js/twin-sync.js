@@ -14,8 +14,8 @@ import {
   TWIN_POSE_STATUS,
   TWIN_COMMAND_MAP,
   resolveTwinSymbol,
-} from "./twin-config.js?v=11";
-import { TwinMotionEngine } from "./twin-motion.js?v=11";
+} from "./twin-config.js?v=13";
+import { TwinMotionEngine } from "./twin-motion.js?v=13";
 
 export class TwinSyncController {
   constructor({
@@ -34,6 +34,12 @@ export class TwinSyncController {
     this.realArmed = false;
     this.activeVehicleId = 1;
     this.activeSource = "GEMELO_DEMO";
+
+    // Mapeo dinámico de IDs reales por vehículo (ej. EXC-001: 1..13, EXH-002: 14..26)
+    this.symbolToId = new Map();
+    this.idToSymbol = new Map();
+    this.realAutoStopTimer = null;
+    this.activeRealMoveSymbol = null;
 
     // Deduplicación y control de orden temporal WSS (Punto 8.3)
     this.seenEventKeys = new Set();
@@ -66,6 +72,7 @@ export class TwinSyncController {
   setActiveVehicleId(vehicleId) {
     const nextId = Number(vehicleId) || 1;
     if (nextId !== this.activeVehicleId) {
+      this._clearRealAutoStopTimer();
       this.activeVehicleId = nextId;
       this.seenEventKeys.clear();
       this.seenEventQueue = [];
@@ -79,12 +86,42 @@ export class TwinSyncController {
     }
   }
 
+  /**
+   * Sincroniza los IDs reales del catálogo del vehículo activo (ej. #1..#13 o #14..#26).
+   */
+  syncCatalog(commands = []) {
+    this.symbolToId.clear();
+    this.idToSymbol.clear();
+    if (!Array.isArray(commands)) return;
+    for (const cmd of commands) {
+      const id = Number(cmd?.id ?? cmd?.id_comando);
+      const sym = resolveTwinSymbol(cmd?.codigo, cmd?.nombre) || resolveTwinSymbol(id, cmd?.nombre);
+      if (Number.isFinite(id) && id > 0 && sym) {
+        this.symbolToId.set(sym, id);
+        this.idToSymbol.set(id, sym);
+      }
+    }
+  }
+
+  getCommandIdForSymbol(symbol) {
+    return this.symbolToId.get(symbol) ?? TWIN_COMMAND_MAP[symbol]?.id ?? null;
+  }
+
+  _clearRealAutoStopTimer() {
+    if (this.realAutoStopTimer) {
+      clearTimeout(this.realAutoStopTimer);
+      this.realAutoStopTimer = null;
+    }
+    this.activeRealMoveSymbol = null;
+  }
+
   setActiveSource(sourceName) {
     this.activeSource = String(sourceName || "GEMELO_DEMO");
     this._notifyState();
   }
 
   switchToDemo(reason = "CAMBIO_A_DEMO") {
+    this._clearRealAutoStopTimer();
     this.realArmed = false;
     this.mode = TWIN_MODES.DEMO;
     this.motion.stop(reason);
@@ -130,6 +167,7 @@ export class TwinSyncController {
   }
 
   disarmReal(reason = "DESARME_SEGURIDAD") {
+    this._clearRealAutoStopTimer();
     const wasArmed = this.realArmed;
     this.realArmed = false;
     this.motion.stop(reason);
@@ -154,6 +192,7 @@ export class TwinSyncController {
     label = "",
     durationMs = null,
     originTag = "GEMELO_3D",
+    autoStopRealAfterMs = null,
   }) {
     const cleanSymbol = String(symbol || "").trim().toUpperCase();
     const cfg = TWIN_COMMAND_MAP[cleanSymbol];
@@ -161,8 +200,10 @@ export class TwinSyncController {
       return { ok: false, reason: `Comando no autorizado: ${cleanSymbol}` };
     }
 
-    const cmdId = commandId ?? cfg.id;
+    const cmdId = commandId ?? this.getCommandIdForSymbol(cleanSymbol);
     const cmdLabel = label || cfg.nombre;
+    const isContinuousMove =
+      cfg.category === "orugas" || cfg.category === "plataforma" || cfg.category === "brazo";
 
     // 1. MODO DEMO (100% local, cero peticiones HTTP a AWS)
     if (this.mode === TWIN_MODES.DEMO) {
@@ -173,7 +214,7 @@ export class TwinSyncController {
         symbol: cleanSymbol,
         commandId: cmdId,
         label: cmdLabel,
-        durationMs,
+        durationMs: durationMs ?? cfg.durationMs,
         mode: TWIN_MODES.DEMO,
         source: "DEMO_LOCAL",
       });
@@ -193,6 +234,7 @@ export class TwinSyncController {
       return { ok: false, reason: "Cliente REST no configurado.", restSent: false };
     }
 
+    this._clearRealAutoStopTimer();
     this.pipeline.requested = `${cmdLabel} (#${cmdId}) → enviando REST...`;
     this.pipeline.httpAccepted = "Enviando POST /api/vehiculos/movimiento...";
     this._notifyState();
@@ -210,10 +252,24 @@ export class TwinSyncController {
         "REST",
         `Aceptado HTTP 200: ${cmdLabel} (#${cmdId}). Esperando evento WSS para animar gemelo.`
       );
+
+      // Si es un movimiento continuo y se pidió watchdog de pulso (autoStopRealAfterMs > 0), programar DETENER seguro
+      if (isContinuousMove && Number(autoStopRealAfterMs) > 0) {
+        this.activeRealMoveSymbol = cleanSymbol;
+        const watchdogMs = Math.min(Math.max(Number(autoStopRealAfterMs), 350), 2200);
+        this.realAutoStopTimer = setTimeout(() => {
+          this.realAutoStopTimer = null;
+          if (this.mode === TWIN_MODES.REAL && this.realArmed && this.activeRealMoveSymbol === cleanSymbol) {
+            this.releaseActiveMove("FIN_PULSO_SEGURO");
+          }
+        }, watchdogMs);
+      }
+
       this._notifyState();
       // IMPORTANTE (Punto 8.2): NO llamamos a this.motion.applyCommand aquí; solo al llegar WSS válido.
       return { ok: true, mode: TWIN_MODES.REAL, restSent: true, awaitingWss: true };
     } catch (err) {
+      this._clearRealAutoStopTimer();
       const errMsg = err?.message || "Error REST / red";
       this.pipeline.httpAccepted = `Error REST: ${errMsg}`;
       this.disarmReal(`ERROR_REST_${err?.status || "NET"}`);
@@ -224,10 +280,48 @@ export class TwinSyncController {
   }
 
   /**
+   * Detiene limpiamente el movimiento continuo al soltar el botón táctil/clic (sin desarmar REAL).
+   */
+  async releaseActiveMove(reason = "BOTON_LIBERADO") {
+    this._clearRealAutoStopTimer();
+
+    if (this.mode === TWIN_MODES.DEMO) {
+      if (this.motion.activeCommand) {
+        this.motion.stop("BOTON_LIBERADO");
+        this.pipeline.requested = "Detenido (En espera · DEMO)";
+        this._notifyState();
+      }
+      return { ok: true, mode: TWIN_MODES.DEMO };
+    }
+
+    if (this.mode === TWIN_MODES.REAL && this.realArmed && typeof this.onSendRestCommand === "function") {
+      const stopId = this.getCommandIdForSymbol("DETENER");
+      try {
+        this.pipeline.requested = `Detener (#${stopId}) [${reason}]`;
+        await this.onSendRestCommand({
+          comandoId: stopId,
+          nombreComando: "Detener",
+          origen: "GEMELO_3D",
+          vehiculoId: this.activeVehicleId,
+        });
+        this.metrics.restDispatchedCount += 1;
+        this.pipeline.httpAccepted = "HTTP 200 · Detener enviado";
+        this._notifyState();
+        return { ok: true, mode: TWIN_MODES.REAL, stopSent: true };
+      } catch (_) {
+        this.motion.stop(reason);
+        this._notifyState();
+      }
+    }
+    return { ok: true };
+  }
+
+  /**
    * Paro prioritario (Punto 9.5): detiene animaciones al instante; si está en REAL solicita STOP físico
    * y advierte honestamente si no se pudo confirmar por falta de conexión.
    */
   async triggerPriorityStop({ reason = "STOP_PRIORITARIO", apiOnline = false } = {}) {
+    this._clearRealAutoStopTimer();
     this.motion.stop(reason);
     const wasReal = this.mode === TWIN_MODES.REAL;
     const wasArmed = this.realArmed;
@@ -258,8 +352,9 @@ export class TwinSyncController {
     }
 
     try {
+      const stopId = this.getCommandIdForSymbol("DETENER");
       await this.onSendRestCommand({
-        comandoId: TWIN_COMMAND_MAP.DETENER.id,
+        comandoId: stopId,
         nombreComando: "Detener",
         origen: "GEMELO_3D_STOP",
         vehiculoId: this.activeVehicleId,
@@ -328,12 +423,12 @@ export class TwinSyncController {
       return { accepted: false, reason: "OTRO_VEHICULO" };
     }
 
-    // 2. Identificar comando real y validar contra catálogo
+    // 2. Identificar comando real y validar contra catálogo (soporta IDs dinámicos por vehículo ej. 14..26)
     const cmdId = Number(payload.comando_id ?? payload.datos?.comando_id);
     const cmdName =
       payload.datos?.comando ||
       (typeof resolveCommandName === "function" ? resolveCommandName(cmdId) : "");
-    const symbol = resolveTwinSymbol(cmdId, cmdName);
+    const symbol = this.idToSymbol.get(cmdId) || resolveTwinSymbol(cmdId, cmdName);
 
     if (!symbol) {
       this.metrics.wsUnknownIgnored += 1;

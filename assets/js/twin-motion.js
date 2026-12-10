@@ -12,7 +12,7 @@ import {
   TWIN_COMMAND_MAP,
   TWIN_POSE_STATUS,
   TWIN_MODES,
-} from "./twin-config.js?v=11";
+} from "./twin-config.js?v=13";
 
 function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
@@ -279,8 +279,16 @@ export class TwinMotionEngine {
     const nextX = this.chassis.x + Math.sin(this.chassis.heading) * vLinear * dt;
     const nextZ = this.chassis.z + Math.cos(this.chassis.heading) * vLinear * dt;
     const limit = TWIN_KINEMATICS.ARENA_LIMIT_M;
+    const hitArenaEdge =
+      Math.abs(vLinear) > 1e-6 && (Math.abs(nextX) >= limit || Math.abs(nextZ) >= limit);
     this.chassis.x = clamp(nextX, -limit, limit);
     this.chassis.z = clamp(nextZ, -limit, limit);
+
+    if (hitArenaEdge && Math.abs(omega) < 1e-5) {
+      this.stop("LIMITE_AREA_VIRTUAL");
+      this._emit("LIMIT_REACHED", { joint: "borde_tapete" });
+      return this.getSnapshot();
+    }
 
     // Avance independiente de cada banda de oruga y rotación de ruedas tensoras/motrices
     this.tracks.offsetL += vL * dt;
@@ -320,6 +328,7 @@ export class TwinMotionEngine {
       if (this.activeCommand.remainingMs <= 0) {
         const finishedSymbol = this.activeCommand.symbol;
         this.stop("DURACION_AUTORIZADA_COMPLETADA");
+        this.lastCommandSummary = `En espera (fin ${finishedSymbol})`;
         this._emit("DURATION_END", { symbol: finishedSymbol });
       }
     }
@@ -328,9 +337,13 @@ export class TwinMotionEngine {
   }
 
   stop(reason = "STOP") {
+    const hadActive = Boolean(this.activeCommand);
     this._zeroVelocities();
     this.activeCommand = null;
     this.lastStopReason = reason;
+    if (hadActive && reason === "BOTON_LIBERADO") {
+      this.lastCommandSummary = "Detenido (En espera)";
+    }
   }
 
   /**
